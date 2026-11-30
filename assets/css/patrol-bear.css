@@ -643,6 +643,12 @@ body.chase-active .deer-corner-peek * {
   }
   .deer-corner-peek-top-left  { left: -22px; }
   .deer-corner-peek-top-right { right: -22px; }
+
+  /* climber matches corner Nodi at this breakpoint */
+  .nodi-climber {
+    height: 86px;
+  }
+  .nodi-climber svg { height: 86px; }
 }
 
 @media (max-width: 768px) {
@@ -664,10 +670,11 @@ body.chase-active .deer-corner-peek * {
   .deer-corner-peek-top-left  { left: -18px; }
   .deer-corner-peek-top-right { right: -18px; }
 
+  /* climber matches corner Nodi at this breakpoint */
   .nodi-climber {
-    width: 44px;
     height: 70px;
   }
+  .nodi-climber svg { height: 70px; }
 
   .dp-bubble {
     white-space: normal;
@@ -696,10 +703,11 @@ body.chase-active .deer-corner-peek * {
   .deer-corner-peek-top-left  { left: -14px; }
   .deer-corner-peek-top-right { right: -14px; }
 
+  /* climber matches corner Nodi at this breakpoint */
   .nodi-climber {
-    width: 34px;
-    height: 54px;
+    height: 53px;
   }
+  .nodi-climber svg { height: 53px; }
 
   .deer-corner-peek-top-left .dp-tag {
     left: calc(100% + 4px);
@@ -1619,24 +1627,21 @@ body:has(.nav.open) .pull-rope {
 }
 @media print { .rope-canvas, .pull-rope { display: none; } }
 
-/* Nodi leaps off the edge toward the cord, then the climber sprite takes over */
+/* Nodi leaps off the edge toward the cord — hide original immediately on jump */
 .deer-corner-peek.is-peeking.is-jumping .dp-body {
-  animation: nodi-crouch 0.2s ease-in-out forwards;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 .deer-corner-peek.is-gone { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.08s ease; }
-@keyframes nodi-crouch {
-  0%   { transform: translateX(0) translateY(0) scale(1, 1); }
-  60%  { transform: translateX(4px) translateY(11px) scale(1.12, 0.82); }
-  100% { transform: translateX(-4px) translateY(2px) scale(0.94, 1.12); }
-}
 
 /* Little Nodi hugging the cord: climbs hand over hand, then slips out the top of the screen */
 .nodi-climber {
   position: fixed;
   top: 0;
   left: 0;
-  width: 56px;
-  height: 89px;
+  /* height matches corner Nodi (103px); width auto so each SVG aspect ratio is preserved */
+  width: auto;
+  height: 103px;
   z-index: 1003;
   pointer-events: none;
   opacity: 0;
@@ -1648,7 +1653,8 @@ body:has(.nav.open) .pull-rope {
 .nodi-climber.flying .cl-leap  { display: block; }
 .nodi-climber.flying .cl-climb { display: none; }
 .nodi-climber.show { opacity: 1; }
-.nodi-climber svg { display: block; width: 100%; height: 100%; transform-origin: 50% 60%; }
+/* Scale by HEIGHT so both leap and climb SVGs appear the same visual height */
+.nodi-climber svg { display: block; width: auto; height: 103px; overflow: visible; transform-origin: 50% 60%; }
 .nodi-climber.land svg { animation: cl-land 0.5s cubic-bezier(0.3, 1.5, 0.5, 1); }
 @keyframes cl-land {
   0%   { transform: scale(0.8, 1.2) translateY(-14px); }
