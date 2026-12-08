@@ -2502,11 +2502,32 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
 (function () {
   'use strict';
 
-  const THEMES = [{"id": "midnight", "name": "Midnight Mint", "emoji": "\ud83c\udf19", "bg": "#080d19", "bg2": "#0c1424", "green": "#a1f4c2", "blue": "#8eb5ff", "purple": "#c0a5ff"}, {"id": "aurora", "name": "Aurora Violet", "emoji": "\ud83d\udd2e", "bg": "#0c0a1d", "bg2": "#120f28", "green": "#c9a8ff", "blue": "#8fb3ff", "purple": "#ff9fe0"}, {"id": "ocean", "name": "Ocean Depth", "emoji": "\ud83c\udf0a", "bg": "#051520", "bg2": "#09202e", "green": "#6fe3ff", "blue": "#7fb2ff", "purple": "#b2a6ff"}, {"id": "ember", "name": "Sunset Ember", "emoji": "\ud83d\udd25", "bg": "#150c0a", "bg2": "#1e1210", "green": "#ffb86b", "blue": "#ff9a8a", "purple": "#ff8fa3"}, {"id": "forest", "name": "Forest Moss", "emoji": "\ud83c\udf32", "bg": "#07130d", "bg2": "#0c1d14", "green": "#b8f26b", "blue": "#6fe0b4", "purple": "#9be8c8"}, {"id": "rose", "name": "Rose Quartz", "emoji": "\ud83c\udf38", "bg": "#160a13", "bg2": "#200f1b", "green": "#ff9cc5", "blue": "#ffc2a8", "purple": "#d6a8ff"}, {"id": "graphite", "name": "Graphite Mono", "emoji": "\ud83e\udea8", "bg": "#0a0b0e", "bg2": "#111317", "green": "#e3e8f2", "blue": "#9db4dc", "purple": "#b8b4d8"}];
+  const PRO_THEMES = [
+    { id: 'pro-adv',     name: 'Executive Pro', emoji: 'High-Tech Adv', bg: '#060912', bg2: '#111829', green: '#38bdf8', blue: '#818cf8', purple: '#2dd4bf', defaultMode: 'dark' },
+    { id: 'pro-minimal', name: 'Simple Studio', emoji: 'Clean Minimal', bg: '#f8f9fb', bg2: '#e2e8f0', green: '#1e293b', blue: '#475569', purple: '#64748b', defaultMode: 'light' },
+    { id: 'pro-light',   name: 'Daylight Crisp', emoji: 'Pro Light',    bg: '#f5f7fb', bg2: '#ffffff', green: '#0f766e', blue: '#1d4ed8', purple: '#4338ca', defaultMode: 'light' },
+    { id: 'pro-dark',    name: 'Noir Carbon',    emoji: 'Pro Dark',     bg: '#09090c', bg2: '#171820', green: '#34d399', blue: '#60a5fa', purple: '#a78bfa', defaultMode: 'dark' }
+  ];
+
+  const CLASSIC_THEMES = [
+    { id: 'midnight', name: 'Midnight Mint', emoji: '🌙', bg: '#080d19', bg2: '#0c1424', green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff' },
+    { id: 'aurora',   name: 'Aurora Violet', emoji: '🔮', bg: '#0c0a1d', bg2: '#120f28', green: '#c9a8ff', blue: '#8fb3ff', purple: '#ff9fe0' },
+    { id: 'ocean',    name: 'Ocean Depth',   emoji: '🌊', bg: '#051520', bg2: '#09202e', green: '#6fe3ff', blue: '#7fb2ff', purple: '#b2a6ff' },
+    { id: 'ember',    name: 'Sunset Ember',  emoji: '🔥', bg: '#150c0a', bg2: '#1e1210', green: '#ffb86b', blue: '#ff9a8a', purple: '#ff8fa3' },
+    { id: 'forest',   name: 'Forest Moss',   emoji: '🌲', bg: '#07130d', bg2: '#0c1d14', green: '#b8f26b', blue: '#6fe0b4', purple: '#9be8c8' },
+    { id: 'rose',     name: 'Rose Quartz',   emoji: '🌸', bg: '#160a13', bg2: '#200f1b', green: '#ff9cc5', blue: '#ffc2a8', purple: '#d6a8ff' },
+    { id: 'graphite', name: 'Graphite Mono', emoji: '🪨', bg: '#0a0b0e', bg2: '#111317', green: '#e3e8f2', blue: '#9db4dc', purple: '#b8b4d8' }
+  ];
+
+  const THEMES = PRO_THEMES.concat(CLASSIC_THEMES);
 
   const FOODIE = window.KodiFoodie;
 
   const DESC = {
+    'pro-adv':     'executive precision cockpit, high-tech contrast',
+    'pro-minimal': 'clean editorial minimalism, zero visual clutter',
+    'pro-light':   'bright daylight studio, razor-sharp clarity',
+    'pro-dark':    'deep carbon noir, crisp focused contrast',
     midnight: 'calm night-sky coding vibes',
     aurora: 'a northern-lights purple glow',
     ocean: 'cool blues for deep-dive debugging',
@@ -2559,7 +2580,7 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
     toggle() { return setMode(mode === 'light' ? 'dark' : 'light', true); }
   };
 
-  function setTheme(id, animate) {
+  function setTheme(id, animate, syncDefaultMode) {
     if (animate) {
       root.classList.add('theme-fade');
       clearTimeout(fadeTimer);
@@ -2568,6 +2589,14 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
     current = id;
     root.setAttribute('data-theme', id);
     try { localStorage.setItem('siteTheme', id); } catch (e) { /* ignore */ }
+    if (syncDefaultMode) {
+      const meta = THEMES.find((t) => t.id === id);
+      if (meta && meta.defaultMode && meta.defaultMode !== mode) {
+        mode = meta.defaultMode;
+        root.setAttribute('data-mode', mode);
+        try { localStorage.setItem('siteMode', mode); } catch (e) { /* ignore */ }
+      }
+    }
     syncColors();
     document.dispatchEvent(new Event('theme:change'));
   }
@@ -2581,9 +2610,9 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
     window.kodiCycleTheme = function () {
       const i = (THEMES.findIndex((t) => t.id === current) + 1) % THEMES.length;
       const t = THEMES[i];
-      setTheme(t.id, true);
+      setTheme(t.id, true, true);
       if (onThemeChange) onThemeChange();
-      return 'Theme ' + (i + 1) + '/' + THEMES.length + ' · ' + t.name + ' ' + t.emoji + ' · ' + DESC[t.id];
+      return 'Theme ' + (i + 1) + '/' + THEMES.length + ' · ' + t.name + ' · ' + DESC[t.id];
     };
 
     // Marshmallow: tap for a random foodie message
@@ -2608,21 +2637,38 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
     const grid = document.getElementById('kbThemeGrid');
     if (!btn || !panel || !grid) return;
 
-    grid.innerHTML = THEMES.map((t) => (
+    const renderThemeBtn = (t) => (
       '<button class="kb-theme-opt" type="button" data-theme-id="' + t.id + '" aria-pressed="false">' +
         '<span class="kb-swatch" style="background:linear-gradient(145deg,' + t.bg2 + ',' + t.bg + ')">' +
           '<i style="background:' + t.green + '"></i><i style="background:' + t.blue + '"></i><i style="background:' + t.purple + '"></i>' +
         '</span>' +
         '<span class="kb-theme-name">' + t.name + '<small>' + t.emoji + '</small></span>' +
       '</button>'
-    )).join('');
+    );
+
+    grid.innerHTML =
+      '<div class="kb-theme-sec">// PRO EDITIONS</div>' +
+      '<div class="kb-theme-subgrid">' + PRO_THEMES.map(renderThemeBtn).join('') + '</div>' +
+      '<div class="kb-theme-sec">// CLASSIC VIBES</div>' +
+      '<div class="kb-theme-subgrid">' + CLASSIC_THEMES.map(renderThemeBtn).join('') + '</div>' +
+      '<div class="kb-mode-bar">' +
+        '<span>Appearance</span>' +
+        '<div class="kb-mode-pills">' +
+          '<button type="button" class="kb-mode-pill" data-mode-pick="light">☀️ Light</button>' +
+          '<button type="button" class="kb-mode-pill" data-mode-pick="dark">🌙 Dark</button>' +
+        '</div>' +
+      '</div>';
 
     function markActive() {
       grid.querySelectorAll('.kb-theme-opt').forEach((b) => {
         b.setAttribute('aria-pressed', String(b.dataset.themeId === current));
       });
+      grid.querySelectorAll('.kb-mode-pill').forEach((m) => {
+        m.classList.toggle('active', m.dataset.modePick === mode);
+      });
     }
     markActive();
+    document.addEventListener('theme:change', markActive);
 
     const box = document.getElementById('cornerBear');
     const cornerBubble = document.getElementById('cornerBearBubble');
@@ -2676,11 +2722,17 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
     });
 
     grid.addEventListener('click', (e) => {
+      const mBtn = e.target.closest('.kb-mode-pill');
+      if (mBtn) {
+        const nextMode = mBtn.dataset.modePick;
+        if (nextMode && nextMode !== mode) setMode(nextMode, true);
+        markActive();
+        return;
+      }
       const opt = e.target.closest('.kb-theme-opt');
       if (!opt) return;
       const id = opt.dataset.themeId;
-      if (id === current) return;
-      setTheme(id, true);
+      setTheme(id, true, true);
       markActive();
     });
   }
@@ -2702,222 +2754,279 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
   const LEAP_SVG = `
 <svg class="cl-leap" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
-    <linearGradient id="nLeapFur" x1="30" y1="22" x2="88" y2="86" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#D99452"/>
-      <stop offset="55%" stop-color="#C47F3E"/>
-      <stop offset="100%" stop-color="#9E5E28"/>
-    </linearGradient>
-    <linearGradient id="nLeapHead" x1="65" y1="20" x2="96" y2="54" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#DDA05E"/>
-      <stop offset="65%" stop-color="#C98644"/>
-      <stop offset="100%" stop-color="#A66730"/>
-    </linearGradient>
-    <linearGradient id="nLeapCream" x1="45" y1="45" x2="98" y2="75" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFF4DF"/>
-      <stop offset="100%" stop-color="#EAD0A4"/>
-    </linearGradient>
+    <radialGradient id="nLeapFur" cx="40%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#DDA262"/>
+      <stop offset="60%" stop-color="#C48242"/>
+      <stop offset="100%" stop-color="#B06F32"/>
+    </radialGradient>
+    <radialGradient id="nLeapHead" cx="38%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#E2A86A"/>
+      <stop offset="62%" stop-color="#C98644"/>
+      <stop offset="100%" stop-color="#B57436"/>
+    </radialGradient>
+    <radialGradient id="nLeapCream" cx="40%" cy="35%" r="72%">
+      <stop offset="0%" stop-color="#FFF8EA"/>
+      <stop offset="70%" stop-color="#F2D6AA"/>
+      <stop offset="100%" stop-color="#E8C692"/>
+    </radialGradient>
     <linearGradient id="nLeapEar" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#F7BA9F"/>
-      <stop offset="100%" stop-color="#DB7E69"/>
+      <stop offset="100%" stop-color="#EA9882"/>
     </linearGradient>
   </defs>
   <!-- Subtle golden wind-streak trails behind bounding leap -->
   <g class="cl-speedlines" stroke="#FFCE6B" stroke-linecap="round">
-    <path d="M5 56 Q13 54 21 53" stroke-width="1.8" opacity="0.65"/>
-    <path d="M2 66 Q11 65 18 64" stroke-width="1.5" opacity="0.5"/>
-    <path d="M8 76 Q15 74 22 73" stroke-width="1.2" opacity="0.4"/>
+    <path d="M4 58 Q12 56 20 55" stroke-width="1.8" opacity="0.65"/>
+    <path d="M2 68 Q10 67 17 66" stroke-width="1.5" opacity="0.5"/>
+    <path d="M8 78 Q15 76 21 75" stroke-width="1.2" opacity="0.4"/>
   </g>
-  <!-- Far hind leg (anatomical thigh -> hock -> hoof) -->
+  <!-- Far hind leg -->
   <g class="cl-legL" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M36 67 Q25 71 19 80 Q15 84 10 88" stroke="#4E2F15" stroke-width="8.4" fill="none"/>
-    <path d="M36 67 Q25 71 19 80 Q15 84 10 88" stroke="#9A5D2B" stroke-width="6.2" fill="none"/>
-    <ellipse cx="9" cy="89.2" rx="4.2" ry="3" transform="rotate(-28 9 89.2)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
-    <ellipse cx="9.2" cy="88" rx="1.7" ry="0.8" transform="rotate(-28 9.2 88)" fill="#8B6A4C" opacity="0.75"/>
+    <path d="M35 70 Q24 75 18 83 Q14 88 9 91" stroke="#4E2F15" stroke-width="8.4" fill="none"/>
+    <path d="M35 70 Q24 75 18 83 Q14 88 9 91" stroke="#B06E34" stroke-width="6.2" fill="none"/>
+    <ellipse cx="8" cy="92" rx="4.2" ry="3" transform="rotate(-28 8 92)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
+    <ellipse cx="8.2" cy="90.8" rx="1.7" ry="0.8" transform="rotate(-28 8.2 90.8)" fill="#8B6A4C" opacity="0.75"/>
   </g>
-  <!-- Fluffy sculpted tail -->
-  <path class="cl-tail" d="M25 60 C18 54 19 46 25 46 C29 46 31 53 28 60 Z" fill="#FFF8EC" stroke="#D2B98C" stroke-width="1"/>
+  <!-- Fluffy tail -->
+  <path class="cl-tail" d="M24 63 C17 57 18 49 24 49 C28 49 30 56 27 63 Z" fill="#FFF8EC" stroke="#E2CFA6" stroke-width="1"/>
   <!-- Far reaching foreleg -->
   <g class="cl-armL" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M67 54 Q82 48 92 42 Q98 38 103 34" stroke="#4E2F15" stroke-width="8" fill="none"/>
-    <path d="M67 54 Q82 48 92 42 Q98 38 103 34" stroke="#A3632E" stroke-width="5.8" fill="none"/>
-    <ellipse cx="104.5" cy="33" rx="4.2" ry="3" transform="rotate(-32 104.5 33)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
+    <path d="M65 59 Q79 52 90 45 Q96 41 102 36" stroke="#4E2F15" stroke-width="8" fill="none"/>
+    <path d="M65 59 Q79 52 90 45 Q96 41 102 36" stroke="#B87A3C" stroke-width="5.8" fill="none"/>
+    <ellipse cx="103.5" cy="35" rx="4.2" ry="3" transform="rotate(-32 103.5 35)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
   </g>
-  <!-- Sleek organic leaping torso & curved neck -->
-  <path d="M25 62 C25 50 40 44 55 48 C62 49 67 42 70 36 L81 42 C77 52 72 64 59 71 C45 78 26 74 25 62 Z" fill="url(#nLeapFur)" stroke="#4E2F15" stroke-width="1.2" stroke-linejoin="round"/>
-  <!-- Warm cream chest & belly contour -->
-  <path d="M36 69 C45 73 59 69 66 59 C68 55 68 51 64 51 C57 52 46 62 36 69 Z" fill="url(#nLeapCream)"/>
-  <!-- Fawn back spots -->
-  <g fill="#FFF4E0" opacity="0.9">
-    <ellipse cx="36" cy="54" rx="2.4" ry="1.8" transform="rotate(-14 36 54)"/>
-    <ellipse cx="44" cy="51.5" rx="2.7" ry="1.9" transform="rotate(-12 44 51.5)"/>
-    <ellipse cx="51.5" cy="54.5" rx="2.1" ry="1.6" transform="rotate(-10 51.5 54.5)"/>
-    <circle cx="32" cy="60" r="1.6"/>
+  <!-- Volumetric 3D-shaded leaping torso & neck -->
+  <path d="M24 65 C24 53 39 47 54 51 C61 52 66 46 69 40 L80 46 C76 56 71 67 58 74 C44 81 25 77 24 65 Z" fill="url(#nLeapFur)" stroke="#4E2F15" stroke-width="1.15" stroke-linejoin="round"/>
+  <path d="M35 72 C44 76 58 72 65 62 C67 58 67 54 63 54 C56 55 45 65 35 72 Z" fill="url(#nLeapCream)"/>
+  <g fill="#FFF2DE" opacity="0.92">
+    <ellipse cx="35" cy="57" rx="2.3" ry="1.7" transform="rotate(-14 35 57)"/>
+    <ellipse cx="43" cy="54.5" rx="2.6" ry="1.9" transform="rotate(-12 43 54.5)"/>
+    <ellipse cx="50.5" cy="57.5" rx="2" ry="1.5" transform="rotate(-10 50.5 57.5)"/>
+    <circle cx="31" cy="63" r="1.5"/>
   </g>
-  <!-- Near hind leg kicking dynamically back -->
+  <!-- Near hind leg kicking back -->
   <g class="cl-legR" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M38 69 Q31 79 25 86 Q21 91 17 96" stroke="#4E2F15" stroke-width="8.8" fill="none"/>
-    <path d="M38 69 Q31 79 25 86 Q21 91 17 96" stroke="#C98644" stroke-width="6.5" fill="none"/>
-    <ellipse cx="15.8" cy="97.2" rx="4.4" ry="3.1" transform="rotate(-38 15.8 97.2)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
-    <ellipse cx="16.2" cy="95.9" rx="1.9" ry="0.8" transform="rotate(-38 16.2 95.9)" fill="#8B6A4C" opacity="0.75"/>
+    <path d="M37 72 Q30 82 24 89 Q20 94 16 99" stroke="#4E2F15" stroke-width="8.8" fill="none"/>
+    <path d="M37 72 Q30 82 24 89 Q20 94 16 99" stroke="#C98644" stroke-width="6.5" fill="none"/>
+    <ellipse cx="14.8" cy="100.2" rx="4.4" ry="3.1" transform="rotate(-38 14.8 100.2)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
+    <ellipse cx="15.2" cy="98.9" rx="1.9" ry="0.8" transform="rotate(-38 15.2 98.9)" fill="#8B6A4C" opacity="0.75"/>
   </g>
-  <!-- Near foreleg reaching forward with cream cuff -->
+  <!-- Near foreleg reaching forward with cream wrist -->
   <g class="cl-armR" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M64 60 Q79 59 92 54 Q100 50 107 45" stroke="#4E2F15" stroke-width="8.4" fill="none"/>
-    <path d="M64 60 Q79 59 92 54 Q100 50 107 45" stroke="#C98644" stroke-width="6.1" fill="none"/>
-    <ellipse cx="101.5" cy="48.5" rx="2.7" ry="3.1" transform="rotate(-24 101.5 48.5)" fill="#F2D6AA"/>
-    <ellipse cx="108.5" cy="44.2" rx="4.4" ry="3.1" transform="rotate(-22 108.5 44.2)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
-    <ellipse cx="108.4" cy="43" rx="1.8" ry="0.8" transform="rotate(-22 108.4 43)" fill="#8B6A4C" opacity="0.75"/>
+    <path d="M63 64 Q78 62 91 57 Q99 53 106 48" stroke="#4E2F15" stroke-width="8.4" fill="none"/>
+    <path d="M63 64 Q78 62 91 57 Q99 53 106 48" stroke="#C98644" stroke-width="6.1" fill="none"/>
+    <ellipse cx="100.5" cy="51.2" rx="2.7" ry="3.1" transform="rotate(-24 100.5 51.2)" fill="#F2D6AA"/>
+    <ellipse cx="107.5" cy="47.2" rx="4.4" ry="3.1" transform="rotate(-22 107.5 47.2)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
+    <ellipse cx="107.4" cy="46" rx="1.8" ry="0.8" transform="rotate(-22 107.4 46)" fill="#8B6A4C" opacity="0.75"/>
   </g>
-  <!-- Expressive Nodi head -->
+  <!-- Head matched identically to corner Nodi (big cranium, #D9B27C antlers, glossy big eyes) -->
   <g class="cl-leap-head">
-    <!-- Far & near branched antlers -->
-    <g stroke="#7A5233" stroke-width="2.2" stroke-linecap="round" fill="none">
-      <path d="M69 24 C66 16 62 11 57 9 M65 16 L59 15"/>
-      <path d="M81 22 C84 14 89 10 95 8 M85 14 L92 15"/>
+    <g stroke="#D9B27C" stroke-width="2.3" stroke-linecap="round" fill="none">
+      <path d="M68 23 C65 16 61 12 57 10 M66 17 C62 16 60 14 59 12"/>
+      <path d="M84 22 C86 15 90 11 94 9 M86 16 C90 15 92 13 93 11"/>
     </g>
-    <!-- Far ear -->
     <g class="cl-leap-ear-b">
-      <ellipse cx="87.5" cy="26" rx="4.8" ry="8.4" transform="rotate(28 87.5 26)" fill="#A56030" stroke="#4E2F15" stroke-width="1"/>
-      <ellipse cx="87.2" cy="26.3" rx="2.5" ry="5.3" transform="rotate(28 87.2 26.3)" fill="url(#nLeapEar)"/>
+      <ellipse cx="90" cy="27" rx="5.2" ry="9" transform="rotate(28 90 27)" fill="#A56030" stroke="#4E2F15" stroke-width="1"/>
+      <ellipse cx="89.6" cy="27.3" rx="2.8" ry="5.8" transform="rotate(28 89.6 27.3)" fill="url(#nLeapEar)"/>
     </g>
-    <!-- Near ear streaming in breeze -->
     <g class="cl-leap-ear-f">
-      <ellipse cx="63" cy="28.5" rx="5.8" ry="10.4" transform="rotate(-44 63 28.5)" fill="#B57035" stroke="#4E2F15" stroke-width="1.1"/>
-      <ellipse cx="63.5" cy="29" rx="3.1" ry="6.6" transform="rotate(-44 63.5 29)" fill="url(#nLeapEar)"/>
+      <ellipse cx="60" cy="29" rx="6.2" ry="10.8" transform="rotate(-42 60 29)" fill="#B06E34" stroke="#4E2F15" stroke-width="1.1"/>
+      <ellipse cx="60.5" cy="29.5" rx="3.4" ry="7" transform="rotate(-42 60.5 29.5)" fill="url(#nLeapEar)"/>
     </g>
-    <!-- Head cranium & forehead glow -->
-    <ellipse cx="77" cy="36.5" rx="18" ry="15.8" fill="url(#nLeapHead)" stroke="#4E2F15" stroke-width="1.2"/>
-    <ellipse cx="76" cy="30" rx="11.5" ry="6.5" fill="#E6B274" opacity="0.5"/>
-    <g fill="#FFF4E0" opacity="0.92">
-      <circle cx="70" cy="25" r="1.4"/>
-      <circle cx="76.5" cy="23.2" r="1.7"/>
-      <circle cx="82.5" cy="25.5" r="1.4"/>
+    <ellipse cx="76" cy="39" rx="20.5" ry="18" fill="url(#nLeapHead)" stroke="#4E2F15" stroke-width="1.15"/>
+    <ellipse cx="74" cy="31" rx="13" ry="7.5" fill="#E6B274" opacity="0.45"/>
+    <g fill="#FFF2DE" opacity="0.92">
+      <circle cx="69" cy="25" r="1.5"/>
+      <circle cx="75.5" cy="22.8" r="1.7"/>
+      <circle cx="82" cy="25.2" r="1.5"/>
     </g>
-    <!-- Muzzle, dark nose, cute happy grin & blush -->
-    <ellipse cx="91.5" cy="42" rx="10" ry="7.3" fill="url(#nLeapCream)" stroke="#4E2F15" stroke-width="0.95"/>
-    <ellipse cx="99" cy="39.8" rx="3.8" ry="2.7" fill="#2A1A10"/>
-    <ellipse cx="98" cy="38.7" rx="1.3" ry="0.7" fill="#fff" opacity="0.85"/>
-    <path d="M88 45 Q93.5 48.5 98 44.5" stroke="#2A1A10" stroke-width="1.3" stroke-linecap="round" fill="none"/>
-    <ellipse cx="93.5" cy="47.4" rx="2.2" ry="1.2" fill="#FF6B81"/>
-    <ellipse cx="82.5" cy="41" rx="3.3" ry="1.9" fill="#F28B82" opacity="0.6"/>
-    <!-- Detailed glossy eye -->
-    <path d="M83 28.5 Q87.5 26 92 28.5" stroke="#7A481E" stroke-width="1.3" stroke-linecap="round" fill="none"/>
-    <ellipse cx="87.5" cy="33.2" rx="3.8" ry="4.5" fill="#1B1410"/>
-    <circle cx="86.3" cy="31.5" r="1.5" fill="#fff"/>
-    <circle cx="88.8" cy="34.9" r="0.7" fill="#fff"/>
+    <!-- Wide soft cream muzzle matching peeking Nodi -->
+    <ellipse cx="91" cy="44.5" rx="10.8" ry="8" fill="url(#nLeapCream)" stroke="#4E2F15" stroke-width="0.95"/>
+    <ellipse cx="99.2" cy="42" rx="3.8" ry="2.9" fill="#2A1A10"/>
+    <ellipse cx="98.1" cy="40.9" rx="1.3" ry="0.75" fill="#fff" opacity="0.85"/>
+    <path d="M86 47.2 Q92 50.8 97.5 46.8" stroke="#2A1A10" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+    <ellipse cx="92.2" cy="49.5" rx="2.1" ry="1.2" fill="#FF6B81"/>
+    <ellipse cx="81" cy="43.8" rx="3.4" ry="2" fill="#F28B82" opacity="0.55"/>
+    <!-- Big glossy corner-Nodi eyes -->
+    <ellipse cx="87.5" cy="35" rx="3.9" ry="4.7" fill="#1B1410"/>
+    <circle cx="86.3" cy="33.2" r="1.6" fill="#fff"/>
+    <circle cx="88.8" cy="36.8" r="0.7" fill="#fff"/>
   </g>
 </svg>`;
 
   const CLIMBER_SVG = `
 <svg class="cl-climb" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
-    <linearGradient id="nClimbFur" x1="28" y1="30" x2="66" y2="90" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#D99452"/>
-      <stop offset="55%" stop-color="#C47F3E"/>
-      <stop offset="100%" stop-color="#9A5B25"/>
-    </linearGradient>
-    <linearGradient id="nClimbHead" x1="34" y1="16" x2="66" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#DFA160"/>
-      <stop offset="65%" stop-color="#C98644"/>
-      <stop offset="100%" stop-color="#A3642E"/>
-    </linearGradient>
-    <linearGradient id="nClimbCream" x1="42" y1="24" x2="66" y2="78" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFF5E2"/>
-      <stop offset="100%" stop-color="#EAD0A4"/>
-    </linearGradient>
+    <radialGradient id="nClimbFur" cx="38%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#DDA262"/>
+      <stop offset="60%" stop-color="#C48242"/>
+      <stop offset="100%" stop-color="#B06F32"/>
+    </radialGradient>
+    <radialGradient id="nClimbHead" cx="36%" cy="28%" r="70%">
+      <stop offset="0%" stop-color="#E2A86A"/>
+      <stop offset="62%" stop-color="#C98644"/>
+      <stop offset="100%" stop-color="#B57436"/>
+    </radialGradient>
+    <radialGradient id="nClimbCream" cx="42%" cy="35%" r="72%">
+      <stop offset="0%" stop-color="#FFF8EA"/>
+      <stop offset="70%" stop-color="#F2D6AA"/>
+      <stop offset="100%" stop-color="#E8C692"/>
+    </radialGradient>
     <linearGradient id="nClimbEar" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#F7BA9F"/>
-      <stop offset="100%" stop-color="#DC7E68"/>
+      <stop offset="100%" stop-color="#EA9882"/>
     </linearGradient>
   </defs>
-  <!-- 3/4 side climbing pose: Nodi hugs & climbs along the vertical cord at x=60 -->
-  <!-- Far arm reaching UP behind the cord to grip high -->
-  <g class="cl-armL" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M49 52 Q56 36 60 18" stroke="#4E2F15" stroke-width="8.2" fill="none"/>
-    <path d="M49 52 Q56 36 60 18" stroke="#9A5D2B" stroke-width="6" fill="none"/>
-    <ellipse cx="60.5" cy="16.5" rx="4.2" ry="3.4" transform="rotate(14 60.5 16.5)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
-    <ellipse cx="60" cy="15.2" rx="1.6" ry="0.8" transform="rotate(14 60 15.2)" fill="#8B6A4C" opacity="0.75"/>
-  </g>
-  <!-- Far hind leg bent behind the cord -->
-  <g class="cl-legL" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M46 77 Q57 81 60 92" stroke="#4E2F15" stroke-width="8.4" fill="none"/>
-    <path d="M46 77 Q57 81 60 92" stroke="#9A5D2B" stroke-width="6.2" fill="none"/>
-    <ellipse cx="60.5" cy="93.5" rx="4.3" ry="3.2" transform="rotate(-12 60.5 93.5)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
-  </g>
-  <!-- Fluffy white tail bouncing behind hip -->
-  <path class="cl-tail" d="M31 74 C24 72 22 63 28 62 C32 61 35 67 33 74 Z" fill="#FFF8EC" stroke="#D2B98C" stroke-width="1"/>
-  <!-- Curving torso & chest leaned cleanly toward the cord -->
-  <path d="M31 66 C29 52 38 45 49 48 C56 50 60 58 58 70 C56 81 42 87 34 79 C31 76 31 71 31 66 Z" fill="url(#nClimbFur)" stroke="#4E2F15" stroke-width="1.2" stroke-linejoin="round"/>
-  <!-- Soft cream belly pressed toward the cord -->
-  <path d="M47 50 C54 53 57 62 55 72 C53 79 47 80 43 76 C45 67 45 57 47 50 Z" fill="url(#nClimbCream)"/>
-  <!-- Fawn back spots -->
-  <g fill="#FFF4E0" opacity="0.9">
-    <ellipse cx="37" cy="58" rx="2.3" ry="1.8" transform="rotate(-18 37 58)"/>
-    <ellipse cx="35" cy="66" rx="2.1" ry="1.6" transform="rotate(-12 35 66)"/>
-    <ellipse cx="40" cy="72" rx="1.9" ry="1.5"/>
-    <circle cx="42" cy="54" r="1.5"/>
-  </g>
-  <!-- Expressive 3/4 head tilted upward toward the top of the rope -->
-  <g class="cl-head-group">
-    <!-- Far & near branched antlers -->
-    <g stroke="#7A5233" stroke-width="2.2" stroke-linecap="round" fill="none">
-      <path d="M48 19 C49 12 52 8 56 5 M50 13 L56 12"/>
-      <path d="M38 22 C35 14 31 10 26 9 M34 15 L28 15"/>
+
+  <!-- VIEW 1: 3/4 SIDE CLIMBING POSE (left 3/4 at 0°, mirrored to right 3/4 at 180°) -->
+  <g class="cl-view cl-view-side">
+    <g class="cl-armL" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M47 56 Q55 38 60 20" stroke="#4E2F15" stroke-width="8.2" fill="none"/>
+      <path d="M47 56 Q55 38 60 20" stroke="#B06E34" stroke-width="6" fill="none"/>
+      <ellipse cx="60.5" cy="18.5" rx="4.2" ry="3.4" transform="rotate(14 60.5 18.5)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
+      <ellipse cx="60" cy="17.2" rx="1.6" ry="0.8" transform="rotate(14 60 17.2)" fill="#8B6A4C" opacity="0.75"/>
     </g>
-    <!-- Far ear -->
-    <g class="cl-earR">
-      <ellipse cx="53" cy="21" rx="4.4" ry="7.8" transform="rotate(14 53 21)" fill="#A56030" stroke="#4E2F15" stroke-width="1"/>
-      <ellipse cx="53" cy="21.4" rx="2.2" ry="4.9" transform="rotate(14 53 21.4)" fill="url(#nClimbEar)"/>
+    <g class="cl-legL" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M44 79 Q56 83 60 94" stroke="#4E2F15" stroke-width="8.4" fill="none"/>
+      <path d="M44 79 Q56 83 60 94" stroke="#B06E34" stroke-width="6.2" fill="none"/>
+      <ellipse cx="60.5" cy="95.5" rx="4.3" ry="3.2" transform="rotate(-12 60.5 95.5)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
     </g>
-    <!-- Cranium -->
-    <ellipse cx="47" cy="34.5" rx="16.8" ry="15.5" transform="rotate(-14 47 34.5)" fill="url(#nClimbHead)" stroke="#4E2F15" stroke-width="1.2"/>
-    <ellipse cx="43" cy="28.5" rx="10" ry="6" transform="rotate(-18 43 28.5)" fill="#E6B274" opacity="0.48"/>
-    <g fill="#FFF4E0" opacity="0.9">
-      <circle cx="38" cy="25" r="1.4"/>
-      <circle cx="43.5" cy="23.5" r="1.6"/>
-      <circle cx="48.5" cy="25.5" r="1.3"/>
+    <path class="cl-tail" d="M28 76 C21 74 19 65 25 64 C29 63 32 69 30 76 Z" fill="#FFF8EC" stroke="#E2CFA6" stroke-width="1"/>
+    <path d="M29 68 C27 54 36 47 47 50 C54 52 58 60 56 72 C54 83 40 89 32 81 C29 78 29 73 29 68 Z" fill="url(#nClimbFur)" stroke="#4E2F15" stroke-width="1.15" stroke-linejoin="round"/>
+    <path d="M45 52 C52 55 55 64 53 74 C51 81 45 82 41 78 C43 69 43 59 45 52 Z" fill="url(#nClimbCream)"/>
+    <g fill="#FFF2DE" opacity="0.92">
+      <ellipse cx="35" cy="60" rx="2.2" ry="1.7" transform="rotate(-18 35 60)"/>
+      <ellipse cx="33" cy="68" rx="2" ry="1.5" transform="rotate(-12 33 68)"/>
+      <ellipse cx="38" cy="74" rx="1.8" ry="1.4"/>
+      <circle cx="40" cy="56" r="1.4"/>
     </g>
-    <!-- Near ear with pink inner detail -->
-    <g class="cl-earL">
-      <ellipse cx="32.5" cy="29.5" rx="5.6" ry="9.8" transform="rotate(-48 32.5 29.5)" fill="#B57035" stroke="#4E2F15" stroke-width="1.1"/>
-      <ellipse cx="33" cy="30" rx="2.9" ry="6.1" transform="rotate(-48 33 30)" fill="url(#nClimbEar)"/>
+    <!-- Head matching exact corner/leap Nodi cranium, #D9B27C antlers & big glossy eye -->
+    <g class="cl-head-group">
+      <g stroke="#D9B27C" stroke-width="2.3" stroke-linecap="round" fill="none">
+        <path d="M47 18 C48 11 51 7 55 5 M49 12 C52 11 54 9 55 7"/>
+        <path d="M34 21 C31 14 27 10 22 9 M31 15 C27 15 25 13 24 11"/>
+      </g>
+      <g class="cl-earR">
+        <ellipse cx="53" cy="21" rx="4.8" ry="8.4" transform="rotate(18 53 21)" fill="#A56030" stroke="#4E2F15" stroke-width="1"/>
+        <ellipse cx="52.8" cy="21.4" rx="2.5" ry="5.3" transform="rotate(18 52.8 21.4)" fill="url(#nClimbEar)"/>
+      </g>
+      <ellipse cx="44" cy="36" rx="19.8" ry="17.5" transform="rotate(-10 44 36)" fill="url(#nClimbHead)" stroke="#4E2F15" stroke-width="1.15"/>
+      <ellipse cx="40" cy="29" rx="12" ry="6.8" transform="rotate(-14 40 29)" fill="#E6B274" opacity="0.45"/>
+      <g fill="#FFF2DE" opacity="0.92">
+        <circle cx="35" cy="25" r="1.5"/>
+        <circle cx="41" cy="23.2" r="1.7"/>
+        <circle cx="47" cy="25.5" r="1.4"/>
+      </g>
+      <g class="cl-earL">
+        <ellipse cx="28" cy="30" rx="6" ry="10.4" transform="rotate(-44 28 30)" fill="#B06E34" stroke="#4E2F15" stroke-width="1.1"/>
+        <ellipse cx="28.5" cy="30.5" rx="3.2" ry="6.6" transform="rotate(-44 28.5 30.5)" fill="url(#nClimbEar)"/>
+      </g>
+      <ellipse cx="58" cy="35" rx="10.2" ry="7.6" transform="rotate(-12 58 35)" fill="url(#nClimbCream)" stroke="#4E2F15" stroke-width="0.95"/>
+      <ellipse cx="65.6" cy="31.5" rx="3.6" ry="2.7" transform="rotate(-12 65.6 31.5)" fill="#2A1A10"/>
+      <ellipse cx="64.6" cy="30.5" rx="1.25" ry="0.7" fill="#fff" opacity="0.85"/>
+      <path d="M54.5 37.8 Q60 40.8 64.8 36.8" stroke="#2A1A10" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+      <ellipse cx="60" cy="40" rx="2" ry="1.15" fill="#FF6B81"/>
+      <ellipse cx="49" cy="38.5" rx="3.4" ry="2" fill="#F28B82" opacity="0.56"/>
+      <ellipse cx="53.5" cy="29.5" rx="3.7" ry="4.5" transform="rotate(-8 53.5 29.5)" fill="#1B1410"/>
+      <circle cx="52.4" cy="27.8" r="1.55" fill="#fff"/>
+      <circle cx="54.8" cy="31.2" r="0.68" fill="#fff"/>
     </g>
-    <!-- Cream muzzle pointing slightly up-right toward the rope -->
-    <ellipse cx="59.5" cy="32.5" rx="9.2" ry="6.8" transform="rotate(-16 59.5 32.5)" fill="url(#nClimbCream)" stroke="#4E2F15" stroke-width="0.95"/>
-    <ellipse cx="66.2" cy="28.8" rx="3.4" ry="2.5" transform="rotate(-16 66.2 28.8)" fill="#2A1A10"/>
-    <ellipse cx="65.3" cy="27.9" rx="1.2" ry="0.65" fill="#fff" opacity="0.85"/>
-    <!-- Normal determined smile while climbing -->
-    <g class="cl-face-normal">
-      <path d="M57 35.5 Q61.5 37.8 65.5 33.8" stroke="#2A1A10" stroke-width="1.25" stroke-linecap="round" fill="none"/>
-      <ellipse cx="51.5" cy="36.2" rx="3.2" ry="1.8" fill="#F28B82" opacity="0.56"/>
-      <path d="M49.5 24.5 Q53.5 21.8 57.5 23.8" stroke="#7A481E" stroke-width="1.25" stroke-linecap="round" fill="none"/>
-      <ellipse cx="54.2" cy="28.2" rx="3.5" ry="4.2" transform="rotate(-10 54.2 28.2)" fill="#1B1410"/>
-      <circle cx="53.3" cy="26.7" r="1.4" fill="#fff"/>
-      <circle cx="55.4" cy="29.9" r="0.65" fill="#fff"/>
+    <g class="cl-legR" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M37 77 Q47 76 55 82 Q58 85 60 88" stroke="#4E2F15" stroke-width="8.8" fill="none"/>
+      <path d="M37 77 Q47 76 55 82 Q58 85 60 88" stroke="#C98644" stroke-width="6.5" fill="none"/>
+      <ellipse cx="60" cy="89" rx="4.4" ry="3.2" transform="rotate(14 60 89)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
+      <ellipse cx="59.4" cy="87.8" rx="1.8" ry="0.8" transform="rotate(14 59.4 87.8)" fill="#8B6A4C" opacity="0.75"/>
     </g>
-    <!-- Cheerful wink & big happy grin when touched while climbing! -->
-    <g class="cl-face-act">
-      <path d="M56.5 35 Q61.5 39.2 66 33.8" stroke="#2A1A10" stroke-width="1.4" stroke-linecap="round" fill="none"/>
-      <ellipse cx="61.5" cy="37.4" rx="2.3" ry="1.4" fill="#FF6B81"/>
-      <ellipse cx="51" cy="36.5" rx="3.6" ry="2.1" fill="#F28B82" opacity="0.72"/>
-      <!-- Happy curved wink eye -->
-      <path d="M50.5 29 Q54.2 24.5 58 28.2" stroke="#1B1410" stroke-width="2.1" stroke-linecap="round" fill="none"/>
+    <g class="cl-armR" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M41 58 Q46 47 54 38 Q57 34 60 31" stroke="#4E2F15" stroke-width="8.5" fill="none"/>
+      <path d="M41 58 Q46 47 54 38 Q57 34 60 31" stroke="#C98644" stroke-width="6.2" fill="none"/>
+      <ellipse cx="57.4" cy="34.5" rx="2.6" ry="3" transform="rotate(35 57.4 34.5)" fill="#F2D6AA"/>
+      <ellipse cx="60.4" cy="30.5" rx="4.4" ry="3.4" transform="rotate(24 60.4 30.5)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
+      <ellipse cx="59.8" cy="29.3" rx="1.8" ry="0.8" transform="rotate(24 59.8 29.3)" fill="#8B6A4C" opacity="0.75"/>
     </g>
   </g>
-  <!-- Near hind leg gripping front of cord -->
-  <g class="cl-legR" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M39 75 Q49 74 56 80 Q59 83 60 86" stroke="#4E2F15" stroke-width="8.8" fill="none"/>
-    <path d="M39 75 Q49 74 56 80 Q59 83 60 86" stroke="#C98644" stroke-width="6.5" fill="none"/>
-    <ellipse cx="60" cy="87" rx="4.4" ry="3.2" transform="rotate(14 60 87)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
-    <ellipse cx="59.4" cy="85.8" rx="1.8" ry="0.8" transform="rotate(14 59.4 85.8)" fill="#8B6A4C" opacity="0.75"/>
+
+  <!-- VIEW 2: TRUE 3D FRONT VIEW (90° during 360° spin around the cord!) -->
+  <g class="cl-view cl-view-front">
+    <!-- Hind legs wrapping forward toward camera around cord -->
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <path d="M49 78 Q42 87 52 93" stroke="#4E2F15" stroke-width="8.6" fill="none"/>
+      <path d="M49 78 Q42 87 52 93" stroke="#B87A3C" stroke-width="6.3" fill="none"/>
+      <ellipse cx="53.5" cy="94" rx="4.4" ry="3.2" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
+      <path d="M71 78 Q78 87 68 93" stroke="#4E2F15" stroke-width="8.6" fill="none"/>
+      <path d="M71 78 Q78 87 68 93" stroke="#C98644" stroke-width="6.3" fill="none"/>
+      <ellipse cx="66.5" cy="94" rx="4.4" ry="3.2" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
+    </g>
+    <!-- Fluffy round 3D torso & cream chest -->
+    <ellipse cx="60" cy="68" rx="17" ry="18" fill="url(#nClimbFur)" stroke="#4E2F15" stroke-width="1.15"/>
+    <ellipse cx="60" cy="67" rx="10.5" ry="13.5" fill="url(#nClimbCream)"/>
+    <!-- Front paws hugging cord cleanly right down the middle -->
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <path d="M45 58 Q48 44 58 34" stroke="#4E2F15" stroke-width="8.4" fill="none"/>
+      <path d="M45 58 Q48 44 58 34" stroke="#B87A3C" stroke-width="6.1" fill="none"/>
+      <ellipse cx="59" cy="33" rx="4.3" ry="3.4" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
+      <path d="M75 58 Q72 44 62 24" stroke="#4E2F15" stroke-width="8.4" fill="none"/>
+      <path d="M75 58 Q72 44 62 24" stroke="#C98644" stroke-width="6.1" fill="none"/>
+      <ellipse cx="61" cy="23" rx="4.3" ry="3.4" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
+    </g>
+    <!-- Symmetric 3D Front Head -->
+    <g stroke="#D9B27C" stroke-width="2.3" stroke-linecap="round" fill="none">
+      <path d="M51 18 C48 11 44 7 40 6 M48 13 L43 12"/>
+      <path d="M69 18 C72 11 76 7 80 6 M72 13 L77 12"/>
+    </g>
+    <ellipse cx="40.5" cy="29" rx="5.8" ry="10.2" transform="rotate(-38 40.5 29)" fill="#B06E34" stroke="#4E2F15" stroke-width="1.1"/>
+    <ellipse cx="41" cy="29.4" rx="3.1" ry="6.4" transform="rotate(-38 41 29.4)" fill="url(#nClimbEar)"/>
+    <ellipse cx="79.5" cy="29" rx="5.8" ry="10.2" transform="rotate(38 79.5 29)" fill="#B06E34" stroke="#4E2F15" stroke-width="1.1"/>
+    <ellipse cx="79" cy="29.4" rx="3.1" ry="6.4" transform="rotate(38 79 29.4)" fill="url(#nClimbEar)"/>
+    <ellipse cx="60" cy="36" rx="20" ry="17.5" fill="url(#nClimbHead)" stroke="#4E2F15" stroke-width="1.15"/>
+    <ellipse cx="60" cy="28" rx="12" ry="6.2" fill="#E6B274" opacity="0.45"/>
+    <g fill="#FFF2DE" opacity="0.92">
+      <circle cx="53" cy="24" r="1.4"/><circle cx="60" cy="22" r="1.7"/><circle cx="67" cy="24" r="1.4"/>
+    </g>
+    <ellipse cx="60" cy="41.5" rx="10.5" ry="7.4" fill="url(#nClimbCream)" stroke="#4E2F15" stroke-width="0.95"/>
+    <ellipse cx="60" cy="38.5" rx="3.7" ry="2.6" fill="#2A1A10"/>
+    <ellipse cx="59" cy="37.5" rx="1.25" ry="0.65" fill="#fff" opacity="0.85"/>
+    <path d="M55 43.2 Q60 47 65 43.2" stroke="#2A1A10" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+    <ellipse cx="60" cy="46.2" rx="2.1" ry="1.2" fill="#FF6B81"/>
+    <ellipse cx="48.5" cy="38.5" rx="3.2" ry="1.8" fill="#F28B82" opacity="0.55"/>
+    <ellipse cx="71.5" cy="38.5" rx="3.2" ry="1.8" fill="#F28B82" opacity="0.55"/>
+    <!-- Two bright shiny eyes facing camera -->
+    <ellipse cx="51.5" cy="31.5" rx="3.7" ry="4.5" fill="#1B1410"/>
+    <circle cx="50.4" cy="29.8" r="1.5" fill="#fff"/><circle cx="52.6" cy="33.1" r="0.65" fill="#fff"/>
+    <ellipse cx="68.5" cy="31.5" rx="3.7" ry="4.5" fill="#1B1410"/>
+    <circle cx="67.4" cy="29.8" r="1.5" fill="#fff"/><circle cx="69.6" cy="33.1" r="0.65" fill="#fff"/>
   </g>
-  <!-- Near arm gripping front of cord (waves happily during act-wave!) -->
-  <g class="cl-armR" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M43 56 Q48 45 55 37 Q58 33 60 30" stroke="#4E2F15" stroke-width="8.5" fill="none"/>
-    <path d="M43 56 Q48 45 55 37 Q58 33 60 30" stroke="#C98644" stroke-width="6.2" fill="none"/>
-    <ellipse cx="57.8" cy="33.2" rx="2.5" ry="2.9" transform="rotate(35 57.8 33.2)" fill="#F2D6AA"/>
-    <ellipse cx="60.4" cy="29.5" rx="4.4" ry="3.4" transform="rotate(24 60.4 29.5)" fill="#3A2616" stroke="#1D120A" stroke-width="0.9"/>
-    <ellipse cx="59.8" cy="28.3" rx="1.8" ry="0.8" transform="rotate(24 59.8 28.3)" fill="#8B6A4C" opacity="0.75"/>
+
+  <!-- VIEW 3: TRUE 3D BACK VIEW (270° during 360° spin behind the cord!) -->
+  <g class="cl-view cl-view-back">
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <path d="M50 78 Q44 87 54 93" stroke="#4E2F15" stroke-width="8.4" fill="none"/>
+      <path d="M50 78 Q44 87 54 93" stroke="#B87A3C" stroke-width="6.1" fill="none"/>
+      <ellipse cx="55" cy="94" rx="4.2" ry="3" fill="#3A2616"/>
+      <path d="M70 78 Q76 87 66 93" stroke="#4E2F15" stroke-width="8.4" fill="none"/>
+      <path d="M70 78 Q76 87 66 93" stroke="#C98644" stroke-width="6.1" fill="none"/>
+      <ellipse cx="65" cy="94" rx="4.2" ry="3" fill="#3A2616"/>
+      <path d="M46 56 Q48 40 58 30" stroke="#4E2F15" stroke-width="8.2" fill="none"/>
+      <path d="M46 56 Q48 40 58 30" stroke="#B87A3C" stroke-width="6" fill="none"/>
+      <path d="M74 56 Q72 40 62 22" stroke="#4E2F15" stroke-width="8.2" fill="none"/>
+      <path d="M74 56 Q72 40 62 22" stroke="#C98644" stroke-width="6" fill="none"/>
+    </g>
+    <ellipse cx="60" cy="67" rx="16.5" ry="17.5" fill="url(#nClimbFur)" stroke="#4E2F15" stroke-width="1.15"/>
+    <g fill="#FFF2DE" opacity="0.9">
+      <circle cx="53" cy="59" r="1.8"/><circle cx="66" cy="58" r="1.6"/>
+      <circle cx="60" cy="66" r="1.9"/><circle cx="54" cy="73" r="1.6"/><circle cx="67" cy="72" r="1.6"/>
+    </g>
+    <ellipse cx="60" cy="80" rx="5.4" ry="6.8" fill="#FFF8EC" stroke="#E2CFA6" stroke-width="1"/>
+    <g stroke="#D9B27C" stroke-width="2.3" stroke-linecap="round" fill="none">
+      <path d="M51 18 C48 11 44 7 40 6 M48 13 L43 12"/>
+      <path d="M69 18 C72 11 76 7 80 6 M72 13 L77 12"/>
+    </g>
+    <ellipse cx="41" cy="30" rx="5.6" ry="9.8" transform="rotate(-34 41 30)" fill="#B06E34" stroke="#4E2F15" stroke-width="1.1"/>
+    <ellipse cx="79" cy="30" rx="5.6" ry="9.8" transform="rotate(34 79 30)" fill="#B06E34" stroke="#4E2F15" stroke-width="1.1"/>
+    <ellipse cx="60" cy="36" rx="19.5" ry="17" fill="url(#nClimbHead)" stroke="#4E2F15" stroke-width="1.15"/>
+    <g fill="#FFF2DE" opacity="0.9">
+      <circle cx="54" cy="30" r="1.6"/><circle cx="60" cy="27" r="1.8"/><circle cx="66" cy="30" r="1.6"/>
+    </g>
   </g>
 </svg>`;
 
@@ -3258,11 +3367,26 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
         'translate3d(' + (x - ox).toFixed(1) + 'px,' + (y - oy).toFixed(1) + 'px,0) rotate(' + rotDeg.toFixed(2) + 'deg) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
     }
 
-    const CLIMB_ACTS = [
-      { cls: 'act-spin',  msg: 'Wheee! 360° cord spin! 🦌✨', dur: 680 },
-      { cls: 'act-wave',  msg: 'Look! No-hands salute! 😎🐾', dur: 740 },
-      { cls: 'act-boost', msg: 'Boop! Turbo climb boost! 🚀⚡', dur: 620 }
+    const SPIN_CLIPS = [
+      'Wheee! 3D 360° cord spin! 🦌✨',
+      'Around the rope we go! 🌀✨'
     ];
+    const HOP_CLIPS = [
+      'Boing!! Big rope leap! 🦌🚀',
+      'Hup! Jumping higher up! ⚡🐾'
+    ];
+
+    function setBubbleClip(el, msg) {
+      const b = el.querySelector('.cl-bubble');
+      if (!b) return;
+      b.textContent = msg;
+      b.classList.remove('on');
+      void b.offsetWidth;
+      b.classList.add('on');
+    }
+
+    const SPIN_DUR = 0.78;
+    const HOP_DUR  = 0.58;
 
     function triggerClimbAct(e) {
       if (!climber || !climber.started) return;
@@ -3271,33 +3395,39 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
         if (e.cancelable) e.preventDefault();
       }
       const el = climber.el;
-      const act = CLIMB_ACTS[climber.actIdx % CLIMB_ACTS.length];
       climber.actIdx++;
+      const isSecondJump = (climber.actIdx % 2 === 0);
 
+      // Clear any residual timers/classes cleanly
       clearTimeout(climber.actTimer);
-      el.classList.remove('land', 'acting', 'act-spin', 'act-wave', 'act-boost');
-      void el.offsetWidth;
-      el.classList.add('acting', act.cls);
-      climber.actTimer = setTimeout(() => {
-        if (climber && climber.el === el) {
-          el.classList.remove('acting', 'act-spin', 'act-wave', 'act-boost');
-        }
-      }, act.dur);
+      el.classList.remove('land', 'acting', 'act-spin', 'act-hop', 'hopping');
+      el.dataset.view = 'side';
+      el.style.zIndex = '';
+      el.style.filter = '';
 
-      // Give the cord a playful kick/shake where Nodi is holding/climbing
-      const k = Math.max(1, Math.min(N - 1, Math.floor((N - 1) - climber.dist / segLen)));
-      pluck(k, Math.random() < 0.5 ? -1 : 1, act.cls === 'act-boost' ? 5.2 : 3.8);
-      if (act.cls === 'act-boost') climber.boostT = 0.55;
-
-      // Cheerful chirp + celebratory sparkles + playful bubble quip while continuing to climb!
-      if (window.SoundFX && window.SoundFX.nodiAct) window.SoundFX.nodiAct();
-      spawnClSparks(climber.x || targetLength, climber.y || 220, 5);
-      const b = el.querySelector('.cl-bubble');
-      if (b) {
-        b.textContent = act.msg;
-        b.classList.remove('on');
-        void b.offsetWidth;
-        b.classList.add('on');
+      if (isSecondJump && climber.phase !== 'flight') {
+        // 2nd / 4th / 6th click: Little Big Jump up the cord + update bubble clip!
+        climber.spinT = 0;
+        climber.hopT = HOP_DUR;
+        climber.hopApplied = 0;
+        climber.hopLanded = false;
+        climber.hopGoal = Math.min(72, Math.max(46, targetLength * 0.22));
+        el.classList.add('acting', 'act-hop');
+        const k = Math.max(1, Math.min(N - 1, Math.floor((N - 1) - climber.dist / segLen)));
+        pluck(k, -1, 4.4);
+        if (window.SoundFX && window.SoundFX.nodiJump) window.SoundFX.nodiJump();
+        spawnClSparks(climber.x || targetLength, climber.y || 220, 6);
+        setBubbleClip(el, HOP_CLIPS[Math.floor((climber.actIdx / 2 - 1)) % HOP_CLIPS.length]);
+      } else {
+        // 1st / 3rd / 5th click: Full volumetric 3D 360° turntable spin around the cord!
+        climber.hopT = 0;
+        climber.spinT = SPIN_DUR;
+        el.classList.add('acting', 'act-spin');
+        const k = Math.max(1, Math.min(N - 1, Math.floor((N - 1) - climber.dist / segLen)));
+        pluck(k, 1, 4.2);
+        if (window.SoundFX && window.SoundFX.nodiAct) window.SoundFX.nodiAct();
+        spawnClSparks(climber.x || targetLength, climber.y || 220, 5);
+        setBubbleClip(el, SPIN_CLIPS[Math.floor(climber.actIdx / 2) % SPIN_CLIPS.length]);
       }
     }
 
@@ -3312,6 +3442,7 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
       if (climber.phase === 'flight') {
         if (!climber.started) {
           climber.started = true;
+          climber.el.dataset.view = 'side';
           climber.el.classList.add('show', 'flying');
           if (climber.onTakeoff) climber.onTakeoff();
           spawnClSparks(climber.from.x + 14, climber.from.y - 6, 4);
@@ -3365,31 +3496,155 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
           pts[gripIdx].x += trem;
           pts[gripIdx].px = pts[gripIdx].x - trem * 0.6;
         }
-        if (climber.t >= HOLD_DURATION) {
+        if (climber.t >= HOLD_DURATION && climber.spinT <= 0 && climber.hopT <= 0) {
           climber.phase = 'climb';
           climber.t = 0;
           climber.step = -1;
           climber.el.classList.remove('holding', 'land');
           climber.el.classList.add('climbing');
         }
-        return;
+        if (climber.spinT <= 0 && climber.hopT <= 0) return;
       }
 
-      // ---- 3. climbing: hand over hand, pushing up smoothly with gentle cord tugs ----
+      // ---- 3. climbing: hand over hand, with 3D 360° spin & 2nd-click big rope hop ----
       const ease = Math.min(1, climber.t / 0.55);
       const pulse = 0.38 + 0.62 * Math.abs(Math.sin(Math.PI * climber.t / 0.42));
       const baseSpeed = Math.max(118, Math.min(176, targetLength * 0.41));
-      let boostMult = 1;
-      if (climber.boostT > 0) {
-        climber.boostT = Math.max(0, climber.boostT - dt);
-        boostMult = 1 + 0.9 * (climber.boostT / 0.55);
-      }
-      const speed = baseSpeed * ease * pulse * boostMult;
+      const speed = climber.phase === 'climb' ? baseSpeed * ease * pulse : 0;
       climber.dist += speed * dt;
+
+      let extraX = 0;
+      let extraY = Math.sin(climber.t * 14.9) * 1.4;
+      let extraRot = 0;
+      let sx = 1;
+      let sy = 1;
+      const svgEl = climber.el.querySelector('.cl-climb');
+
+      // True volumetric 3D 360° turntable spin around the cord (zero paper thinning!)
+      if (climber.spinT > 0) {
+        climber.spinT = Math.max(0, climber.spinT - dt);
+        const su = 1 - climber.spinT / SPIN_DUR;
+        const theta = su * Math.PI * 2;
+        const lift = -Math.sin(su * Math.PI) * 9;
+        extraY += lift;
+
+        let viewMode = 'side';
+        let flipX = 1;
+        let rotY = 0;
+        let depthScale = 1;
+        let zIdx = 1003;
+        let dim = 1;
+
+        if (su < 0.15) {
+          const q = su / 0.15;
+          viewMode = 'side';
+          rotY = q * 24;
+          depthScale = 1 + q * 0.06;
+        } else if (su < 0.39) {
+          const q = (su - 0.15) / 0.24;
+          viewMode = 'front';
+          rotY = -20 + q * 40;
+          depthScale = 1.06 + Math.sin(q * Math.PI) * 0.07;
+        } else if (su < 0.61) {
+          const q = (su - 0.39) / 0.22;
+          viewMode = 'side';
+          flipX = -1;
+          rotY = 22 - q * 44;
+          depthScale = 1.0 - q * 0.06;
+          zIdx = q > 0.6 ? 999 : 1003;
+        } else if (su < 0.85) {
+          const q = (su - 0.61) / 0.24;
+          viewMode = 'back';
+          rotY = -20 + q * 40;
+          depthScale = 0.94 - Math.sin(q * Math.PI) * 0.06;
+          zIdx = 999; // passes cleanly BEHIND the rope canvas (z-index 1000)!
+          dim = 0.96;
+        } else {
+          const q = (su - 0.85) / 0.15;
+          viewMode = 'side';
+          rotY = -22 + q * 22;
+          depthScale = 0.94 + q * 0.06;
+        }
+
+        climber.el.dataset.view = viewMode;
+        climber.el.style.zIndex = String(zIdx);
+        climber.el.style.filter = dim < 1 ? 'drop-shadow(0 3px 6px rgba(0,0,0,0.2)) brightness(' + dim + ')' : '';
+        if (svgEl) {
+          svgEl.style.transform = 'perspective(460px) rotateY(' + rotY.toFixed(1) + 'deg) scaleX(' + flipX + ')';
+        }
+        sx = depthScale;
+        sy = depthScale;
+
+        if (climber.spinT <= 0) {
+          climber.el.dataset.view = 'side';
+          climber.el.style.zIndex = '';
+          climber.el.style.filter = '';
+          if (svgEl) svgEl.style.transform = '';
+          climber.el.classList.remove('acting', 'act-spin');
+          if (climber.phase === 'hold') {
+            climber.phase = 'climb';
+            climber.t = 0;
+            climber.el.classList.remove('holding', 'land');
+            climber.el.classList.add('climbing');
+          }
+        }
+      }
+
+      // 2nd-click Little Big Jump up the rope!
+      if (climber.hopT > 0) {
+        climber.hopT = Math.max(0, climber.hopT - dt);
+        const hu = 1 - climber.hopT / HOP_DUR;
+        if (hu < 0.16) {
+          // Coil crouch
+          const c = hu / 0.16;
+          sx = 1 + 0.09 * c;
+          sy = 1 - 0.12 * c;
+          extraY += 5 * c;
+          climber.el.classList.remove('hopping');
+        } else if (hu < 0.78) {
+          // Soaring upward leap off the left side of the rope!
+          const lu = (hu - 0.16) / 0.62;
+          const easeOut = 1 - Math.pow(1 - lu, 2.2);
+          const targetApplied = (climber.hopGoal || 60) * easeOut;
+          climber.dist += (targetApplied - (climber.hopApplied || 0));
+          climber.hopApplied = targetApplied;
+
+          climber.el.classList.add('hopping');
+          extraX = -Math.sin(lu * Math.PI) * 20;
+          extraRot = -54 + lu * 22;
+          const stretch = 1 + Math.sin(lu * Math.PI) * 0.08;
+          sx = 1 / stretch;
+          sy = stretch;
+        } else {
+          // Catch rope higher up with elastic squeeze & cord shake!
+          const cu = (hu - 0.78) / 0.22;
+          climber.el.classList.remove('hopping');
+          if (!climber.hopLanded) {
+            climber.hopLanded = true;
+            const k = Math.max(1, Math.min(N - 1, Math.floor((N - 1) - climber.dist / segLen)));
+            kickCord(1, k, 6.2);
+            if (window.SoundFX && window.SoundFX.ropeGrab) window.SoundFX.ropeGrab();
+            spawnClSparks((climber.x || targetLength) - 6, climber.y || 180, 5);
+          }
+          const bounce = Math.sin(cu * Math.PI);
+          sx = 1 + 0.09 * bounce;
+          sy = 1 - 0.1 * bounce;
+        }
+
+        if (climber.hopT <= 0) {
+          climber.el.classList.remove('acting', 'act-hop', 'hopping');
+          if (climber.phase === 'hold') {
+            climber.phase = 'climb';
+            climber.t = 0;
+            climber.el.classList.remove('holding', 'land');
+            climber.el.classList.add('climbing');
+          }
+        }
+      }
+
       const p = pointAt(climber.dist);
-      const bob = Math.sin(climber.t * 14.9) * 1.4;
-      place(p.x, p.y + bob, p.ang * 0.82 * 57.2958, 1, 1);
-      if (Math.floor(climber.t / 0.21) !== climber.step) {
+      place(p.x + extraX, p.y + extraY, p.ang * 0.82 * 57.2958 + extraRot, sx, sy);
+      if (climber.phase === 'climb' && climber.hopT <= 0 && Math.floor(climber.t / 0.21) !== climber.step) {
         climber.step = Math.floor(climber.t / 0.21);
         const k = Math.max(1, Math.min(N - 1, Math.floor((N - 1) - climber.dist / segLen)));
         const tug = (climber.step % 2 ? 1 : -1) * 1.15;
@@ -3485,7 +3740,7 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
         el, w: elRect.width || 104, h: elRect.height || 104,
         from, x: from.x, y: from.y, flightTime, gravity,
         phase: 'flight', t: -(o.delay || 0) / 1000, dist: grabDist, started: false, step: -1,
-        actTimer: null, actIdx: 0, boostT: 0,
+        actTimer: null, actIdx: 0, spinT: 0, hopT: 0, hopGoal: 60, hopApplied: 0, hopLanded: false,
         onTakeoff: o.onTakeoff,
         onDone: o.onDone,
         onLand() {

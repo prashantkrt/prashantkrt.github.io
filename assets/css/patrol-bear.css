@@ -1442,12 +1442,14 @@ body:has(.nav.open) .pull-rope {
   position: absolute;
   left: 0;
   bottom: calc(100% + 28px);
-  width: min(300px, calc(100vw - 28px));
+  width: min(332px, calc(100vw - 28px));
+  max-height: min(72vh, 520px);
+  overflow-y: auto;
   padding: 14px;
   border-radius: 14px;
-  border: 1px solid rgba(175, 195, 233, 0.22);
+  border: 1px solid var(--line);
   background: linear-gradient(145deg, rgba(var(--panel-rgb), 0.98), rgba(var(--bg-rgb), 0.98));
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 28px 80px rgba(var(--shadow-rgb), 0.45);
   z-index: 1012;
   opacity: 0;
   transform: translateY(10px) scale(0.96);
@@ -1458,7 +1460,15 @@ body:has(.nav.open) .pull-rope {
 .kb-theme-panel.open { opacity: 1; transform: none; }
 .kb-theme-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
 .kb-theme-head b { font-size: 14px; letter-spacing: -0.03em; }
-.kb-theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kb-theme-grid { display: flex; flex-direction: column; gap: 10px; }
+.kb-theme-sec {
+  font: 8px var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--green);
+  opacity: 0.9;
+  margin-top: 2px;
+}
+.kb-theme-subgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .kb-theme-opt {
   display: flex;
   align-items: center;
@@ -1477,7 +1487,7 @@ body:has(.nav.open) .pull-rope {
 .kb-theme-opt:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .kb-theme-opt[aria-pressed="true"] {
   border-color: rgba(var(--green-rgb), 0.75);
-  background: rgba(var(--green-rgb), 0.1);
+  background: rgba(var(--green-rgb), 0.12);
 }
 .kb-swatch {
   flex: none;
@@ -1492,7 +1502,35 @@ body:has(.nav.open) .pull-rope {
 .kb-swatch i:nth-child(1) { left: 3px; }
 .kb-swatch i:nth-child(2) { left: 10px; }
 .kb-swatch i:nth-child(3) { left: 17px; }
-.kb-theme-name small { display: block; font: 8px var(--mono); color: #8998b4; margin-top: 1px; }
+.kb-theme-name small { display: block; font: 8px var(--mono); color: var(--muted); margin-top: 1px; }
+.kb-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font: 700 9.5px var(--mono);
+  color: var(--t2);
+}
+.kb-mode-pills { display: flex; gap: 6px; }
+.kb-mode-pill {
+  border: 1px solid var(--line);
+  background: rgba(var(--ov-rgb), 0.04);
+  color: var(--t2);
+  border-radius: 7px;
+  padding: 5px 9px;
+  font: 700 9.5px var(--mono);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+.kb-mode-pill:hover { border-color: rgba(var(--green-rgb), 0.5); color: var(--strong); }
+.kb-mode-pill.active {
+  background: rgba(var(--green-rgb), 0.14);
+  border-color: rgba(var(--green-rgb), 0.75);
+  color: var(--green);
+}
 
 @media (max-width: 680px) {
   .kb-theme-btn { left: calc(100% + 2px); }
@@ -1654,8 +1692,17 @@ body:has(.nav.open) .pull-rope {
 }
 .nodi-climber .cl-leap  { display: none; }
 .nodi-climber .cl-climb { display: block; }
-.nodi-climber.flying .cl-leap  { display: block; }
-.nodi-climber.flying .cl-climb { display: none; }
+.nodi-climber.flying .cl-leap,
+.nodi-climber.hopping .cl-leap  { display: block; }
+.nodi-climber.flying .cl-climb,
+.nodi-climber.hopping .cl-climb { display: none; }
+
+/* 3D turntable angle views (side 3/4, front-facing, back-facing) */
+.nodi-climber .cl-view { display: none; }
+.nodi-climber:not([data-view]) .cl-view-side,
+.nodi-climber[data-view="side"] .cl-view-side,
+.nodi-climber[data-view="front"] .cl-view-front,
+.nodi-climber[data-view="back"] .cl-view-back { display: block; }
 .nodi-climber.show {
   opacity: 1;
   pointer-events: auto;
@@ -1750,73 +1797,25 @@ body:has(.nav.open) .pull-rope {
   50%      { transform: rotate(14deg); }
 }
 
-/* Touch-while-climbing acts: spin around cord, cheerful wave/wink, or turbo boost while keeping climbing! */
-.nodi-climber .cl-face-normal { opacity: 1; transition: opacity 0.1s ease; }
-.nodi-climber .cl-face-act    { opacity: 0; pointer-events: none; transition: opacity 0.1s ease; }
-.nodi-climber.acting .cl-face-normal { opacity: 0; }
-.nodi-climber.acting .cl-face-act    { opacity: 1; }
-
-/* Act 1: Smooth 360° acrobat twirl around the vertical rope */
+/* Touch-while-climbing acts: true 3D 360° spin around cord + 2nd-click big rope jump! */
 .nodi-climber.act-spin svg {
+  animation: none !important;
   transform-origin: 50% 50%;
-  animation: cl-act-spin 0.65s cubic-bezier(0.35, 0, 0.25, 1) forwards;
 }
-@keyframes cl-act-spin {
-  0%   { transform: scaleX(1) translateY(0); }
-  25%  { transform: scaleX(0.12) translateY(-5px) rotate(-4deg); }
-  50%  { transform: scaleX(-1) translateY(-8px) rotate(0deg); }
-  75%  { transform: scaleX(0.12) translateY(-4px) rotate(4deg); }
-  100% { transform: scaleX(1) translateY(0) rotate(0deg); }
+.nodi-climber.hopping .cl-speedlines {
+  animation: cl-speed-pulse 0.16s ease-in-out infinite alternate;
 }
-
-/* Act 2: Cheerful one-handed salute / hoof wave while hanging & climbing */
-.nodi-climber.act-wave .cl-armR {
-  transform-box: view-box;
-  transform-origin: 43px 56px;
-  animation: cl-act-wave 0.72s ease-in-out forwards;
-}
-@keyframes cl-act-wave {
-  0%   { transform: rotate(0deg); }
-  22%  { transform: rotate(-42deg) translate(-2px, 4px); }
-  42%  { transform: rotate(-18deg) translate(-1px, 2px); }
-  62%  { transform: rotate(-44deg) translate(-2px, 4px); }
-  82%  { transform: rotate(-20deg) translate(-1px, 2px); }
-  100% { transform: rotate(0deg); }
-}
-
-/* Act 3: Spring kick & turbo boost upward */
-.nodi-climber.act-boost svg {
-  animation: cl-act-boost 0.58s cubic-bezier(0.22, 1.3, 0.45, 1) forwards;
-}
-@keyframes cl-act-boost {
-  0%   { transform: scale(1, 1) translateY(0); }
-  22%  { transform: scale(1.08, 0.88) translateY(5px); }
-  55%  { transform: scale(0.93, 1.1) translateY(-9px); }
-  100% { transform: scale(1, 1) translateY(0); }
-}
-.nodi-climber.act-boost .cl-armL,
-.nodi-climber.act-boost .cl-legR {
-  animation-duration: 0.21s;
-}
-.nodi-climber.act-boost .cl-armR,
-.nodi-climber.act-boost .cl-legL {
-  animation-duration: 0.21s;
-}
-
-.nodi-climber.acting .cl-head-group {
-  transform-box: view-box;
-  transform-origin: 47px 44px;
-  animation: cl-act-head 0.68s ease-in-out;
-}
-@keyframes cl-act-head {
-  0%, 100% { transform: rotate(0deg); }
-  25%, 70% { transform: rotate(-10deg) translateX(-1px); }
+.nodi-climber.hopping .cl-leap-ear-f,
+.nodi-climber.hopping .cl-leap-ear-b {
+  transform-box: fill-box;
+  transform-origin: 70% 80%;
+  animation: cl-ear-flutter 0.14s ease-in-out infinite alternate;
 }
 .nodi-climber.acting .cl-earL,
 .nodi-climber.acting .cl-earR {
   transform-box: fill-box;
   transform-origin: 50% 80%;
-  animation: cl-act-ear 0.32s ease-in-out 2 alternate;
+  animation: cl-act-ear 0.28s ease-in-out 2 alternate;
 }
 @keyframes cl-act-ear {
   from { transform: rotate(0deg); }
