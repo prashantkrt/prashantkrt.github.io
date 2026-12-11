@@ -4275,19 +4275,20 @@ public class Main {
   }
 
   function initLiveCompiler() {
+    const isStandalone = document.body && document.body.dataset.standalone === 'compiler';
     const triggers = document.querySelectorAll('.open-compiler-btn');
-    if (!triggers.length) return;
+    if (!triggers.length && !isStandalone) return;
 
     const modal = document.createElement('div');
-    modal.className = 'compiler-modal';
+    modal.className = isStandalone ? 'compiler-modal open standalone' : 'compiler-modal';
     modal.id = 'compilerModal';
-    modal.setAttribute('aria-hidden', 'true');
+    modal.setAttribute('aria-hidden', isStandalone ? 'false' : 'true');
     modal.innerHTML = `
       <div class="compiler-backdrop" id="compBackdrop"></div>
-      <div class="compiler-dialog" role="dialog" aria-modal="true" aria-labelledby="compTitle">
+      <div class="compiler-dialog" role="dialog" aria-modal="${isStandalone ? 'false' : 'true'}" aria-labelledby="compTitle">
         <div class="comp-topbar">
           <div class="comp-brand">
-            <div class="window-dots"><i></i><i></i><i></i></div>
+            ${isStandalone ? '<a class="comp-back-link" href="index.html" title="Return to Portfolio">← Portfolio</a>' : '<div class="window-dots"><i></i><i></i><i></i></div>'}
             <span class="comp-title" id="compTitle">// LIVE COMPILER STUDIO</span>
           </div>
           <div class="comp-langs" role="tablist" aria-label="Programming language">
@@ -4301,12 +4302,35 @@ public class Main {
             <button class="comp-tool-btn" id="compFormatBtn" type="button" title="Format & align code (Shift+Alt+F)">✨ Format</button>
             <button class="comp-tool-btn" id="compResetBtn" type="button" title="Reset starter template">↻ Reset</button>
             <button class="comp-tool-btn" id="compCopyBtn" type="button" title="Copy editor code">📋 Copy</button>
-            <button class="comp-close-btn" id="compCloseBtn" type="button" aria-label="Close compiler">&times;</button>
+            <div class="comp-pop-wrap" id="compDlWrap">
+              <button class="comp-tool-btn" id="compDownloadBtn" type="button" title="Download code with custom filename">⬇ Download</button>
+              <form class="comp-inline-pop comp-dl-pop" id="compDlPop" hidden>
+                <label class="comp-pop-label" for="compDlName">File name</label>
+                <div class="comp-pop-row">
+                  <input class="comp-pop-input" id="compDlName" type="text" spellcheck="false" autocomplete="off" placeholder="Main.java">
+                  <button class="comp-pop-save" type="submit">Save</button>
+                </div>
+              </form>
+            </div>
+            ${isStandalone ? '' : '<button class="comp-tool-btn comp-win-btn" id="compMaxBtn" type="button" title="Toggle full browser window" aria-pressed="false">⛶ Full</button>'}
+            ${isStandalone ? '' : '<button class="comp-tool-btn comp-win-btn" id="compTabBtn" type="button" title="Open compiler in a dedicated new browser tab">↗ Tab</button>'}
+            ${isStandalone ? '' : '<button class="comp-close-btn" id="compCloseBtn" type="button" aria-label="Close compiler">&times;</button>'}
           </div>
         </div>
         <div class="comp-subbar">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="comp-file-pill" id="compFileBadge">main.py</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0">
+            <div class="comp-file-tabs" id="compFileTabs" role="tablist" aria-label="Editor files"></div>
+            <div class="comp-pop-wrap" id="compNewFileWrap">
+              <button type="button" class="comp-newfile-btn" id="compNewFileBtn" title="Create new file">+ New File</button>
+              <form class="comp-inline-pop comp-new-pop" id="compNewFilePop" hidden>
+                <label class="comp-pop-label" for="compNewFileName">New file name</label>
+                <div class="comp-pop-row">
+                  <input class="comp-pop-input" id="compNewFileName" type="text" spellcheck="false" autocomplete="off" placeholder="Solution.java">
+                  <button class="comp-pop-save" type="submit">Create</button>
+                </div>
+              </form>
+            </div>
+            <button type="button" class="comp-rename-btn" id="compRenameBtn" title="Rename active file">✎ Rename</button>
             <div class="comp-ver-drop" id="compVersionBar" style="display:none">
               <button type="button" class="comp-ver-toggle" id="compVerToggle" aria-haspopup="listbox" aria-expanded="false">
                 <span id="compVerLabel">Java 25 (Latest)</span>
@@ -4375,10 +4399,21 @@ public class Main {
     const problemsEl = modal.querySelector('#compProblems');
     const resetBtn = modal.querySelector('#compResetBtn');
     const copyBtn = modal.querySelector('#compCopyBtn');
+    const dlBtn = modal.querySelector('#compDownloadBtn');
+    const dlPop = modal.querySelector('#compDlPop');
+    const dlNameEl = modal.querySelector('#compDlName');
+    const dlWrap = modal.querySelector('#compDlWrap');
+    const maxBtn = modal.querySelector('#compMaxBtn');
+    const tabBtn = modal.querySelector('#compTabBtn');
     const closeBtn = modal.querySelector('#compCloseBtn');
     const backdrop = modal.querySelector('#compBackdrop');
     const clearBtn = modal.querySelector('#compClearBtn');
-    const fileBadgeEl = modal.querySelector('#compFileBadge');
+    const fileTabsEl = modal.querySelector('#compFileTabs');
+    const newFileBtn = modal.querySelector('#compNewFileBtn');
+    const newFilePop = modal.querySelector('#compNewFilePop');
+    const newFileNameEl = modal.querySelector('#compNewFileName');
+    const newFileWrap = modal.querySelector('#compNewFileWrap');
+    const renameBtn = modal.querySelector('#compRenameBtn');
     const verBarEl = modal.querySelector('#compVersionBar');
     const verToggleEl = modal.querySelector('#compVerToggle');
     const verLabelEl = modal.querySelector('#compVerLabel');
@@ -4395,16 +4430,61 @@ public class Main {
       javascript: LANGS.javascript.defaultVersion,
       java: LANGS.java.defaultVersion
     };
-    const buffers = {
-      python: LANGS.python.code,
-      javascript: LANGS.javascript.code,
-      java: LANGS.java.code
+    const filesByLang = {
+      python: [{ name: LANGS.python.ext, code: LANGS.python.code }],
+      javascript: [{ name: LANGS.javascript.ext, code: LANGS.javascript.code }],
+      java: [{ name: LANGS.java.ext, code: LANGS.java.code }]
     };
+    const activeFileIdx = { python: 0, javascript: 0, java: 0 };
+    function getActiveFile(lang) {
+      const l = lang || activeLang;
+      const list = filesByLang[l];
+      const idx = Math.min(Math.max(0, activeFileIdx[l] || 0), list.length - 1);
+      activeFileIdx[l] = idx;
+      return list[idx];
+    }
+    function getActiveFileName(lang) {
+      return getActiveFile(lang).name;
+    }
+    const buffers = {};
+    ['python', 'javascript', 'java'].forEach((l) => {
+      Object.defineProperty(buffers, l, {
+        enumerable: true,
+        get() { return getActiveFile(l).code; },
+        set(val) { getActiveFile(l).code = val; }
+      });
+    });
     const stdinBuffers = {
       python: LANGS.python.stdin,
       javascript: LANGS.javascript.stdin,
       java: LANGS.java.stdin
     };
+
+    let initialLang = 'python';
+    if (isStandalone) {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const qLang = params.get('lang');
+        const saved = JSON.parse(localStorage.getItem('compilerTransfer.v1') || 'null');
+        if (saved) {
+          if (saved.filesByLang) {
+            for (const l of ['python', 'javascript', 'java']) {
+              if (Array.isArray(saved.filesByLang[l]) && saved.filesByLang[l].length) filesByLang[l] = saved.filesByLang[l];
+            }
+          }
+          if (saved.activeFileIdx) Object.assign(activeFileIdx, saved.activeFileIdx);
+          if (saved.buffers && !saved.filesByLang) {
+            for (const l of ['python', 'javascript', 'java']) {
+              if (typeof saved.buffers[l] === 'string') filesByLang[l][0].code = saved.buffers[l];
+            }
+          }
+          if (saved.stdinBuffers) Object.assign(stdinBuffers, saved.stdinBuffers);
+          if (saved.versions) Object.assign(versions, saved.versions);
+          if (saved.lang && LANGS[saved.lang]) initialLang = saved.lang;
+        }
+        if (qLang && LANGS[qLang]) initialLang = qLang;
+      } catch (_) {}
+    }
 
     try { customApiEl.value = localStorage.getItem('compilerJavaApi') || ''; } catch (_) {}
     customApiEl.addEventListener('input', () => {
@@ -5182,7 +5262,7 @@ public class Main {
       const lines = before.split('\n');
       const ln = lines.length;
       const col = lines[lines.length - 1].length + 1;
-      cursorEl.textContent = 'Ln ' + ln + ', Col ' + col + ' · ' + LANGS[activeLang].ext;
+      cursorEl.textContent = 'Ln ' + ln + ', Col ' + col + ' · ' + getActiveFileName();
       const lineDivs = highlightEl.querySelectorAll('.comp-hl-line');
       lineDivs.forEach((el, idx) => el.classList.toggle('active', idx === ln - 1));
       const gLines = gutterEl.querySelectorAll('.comp-g-ln');
@@ -5259,8 +5339,192 @@ public class Main {
       if (window.showToast && picked) window.showToast('Switched to ' + picked.label, icon);
     });
 
+    let renameMode = false;
+
+    function normalizeFileName(rawName, lang) {
+      const clean = String(rawName || '').replace(/[/\\:*?"<>|]/g, '').trim();
+      if (!clean) return '';
+      const defExt = '.' + LANGS[lang].ext.split('.').pop();
+      if (!clean.includes('.')) return clean + defExt;
+      return clean;
+    }
+
+    function starterForFile(fileName, lang) {
+      if (lang === 'java') {
+        const cls = fileName.replace(/\.java$/i, '').replace(/[^A-Za-z0-9_$]/g, '') || 'Main';
+        return 'import java.util.*;\n\npublic class ' + cls + ' {\n    public static void main(String[] args) {\n        System.out.println("Hello from ' + cls + '!");\n    }\n}\n';
+      }
+      if (lang === 'python') {
+        return '# ' + fileName + '\nprint("Hello from ' + fileName + '!")\n';
+      }
+      return '// ' + fileName + '\nconsole.log("Hello from ' + fileName + '!");\n';
+    }
+
+    function renderFileTabs() {
+      const list = filesByLang[activeLang];
+      const curIdx = activeFileIdx[activeLang] || 0;
+      fileTabsEl.innerHTML = list.map((f, idx) => (
+        '<div class="comp-file-tab' + (idx === curIdx ? ' active' : '') + '" data-fidx="' + idx + '">' +
+          '<button type="button" class="comp-file-tab-btn" role="tab" aria-selected="' + (idx === curIdx) + '" data-fidx="' + idx + '" title="Switch to ' + esc(f.name) + ' (double-click to rename)">' + esc(f.name) + '</button>' +
+          (list.length > 1 ? '<button type="button" class="comp-file-close" data-fdel="' + idx + '" aria-label="Close ' + esc(f.name) + '" title="Delete file">&times;</button>' : '') +
+        '</div>'
+      )).join('');
+    }
+
+    function selectFileTab(idx) {
+      const list = filesByLang[activeLang];
+      if (idx < 0 || idx >= list.length) return;
+      if (editorReady) getActiveFile(activeLang).code = codeEl.value;
+      activeFileIdx[activeLang] = idx;
+      codeEl.value = getActiveFile(activeLang).code;
+      renderFileTabs();
+      errorLines.clear();
+      updateGutter();
+      scheduleLiveDiagnostics();
+    }
+
+    function closeFilePops() {
+      newFilePop.hidden = true;
+      dlPop.hidden = true;
+      renameMode = false;
+    }
+
+    newFileBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = newFilePop.hidden;
+      closeFilePops();
+      closeVerMenu();
+      if (willOpen) {
+        renameMode = false;
+        newFilePop.querySelector('.comp-pop-label').textContent = 'New file name';
+        newFilePop.querySelector('.comp-pop-save').textContent = 'Create';
+        const ext = '.' + LANGS[activeLang].ext.split('.').pop();
+        newFileNameEl.placeholder = activeLang === 'java' ? 'Solution.java' : activeLang === 'python' ? 'script.py' : 'app.js';
+        newFileNameEl.value = activeLang === 'java' ? 'Solution' + ext : activeLang === 'python' ? 'app' + ext : 'app' + ext;
+        newFilePop.hidden = false;
+        newFileNameEl.focus();
+        newFileNameEl.select();
+      }
+    });
+
+    function openRenamePrompt() {
+      closeFilePops();
+      closeVerMenu();
+      renameMode = true;
+      newFilePop.querySelector('.comp-pop-label').textContent = 'Rename active file';
+      newFilePop.querySelector('.comp-pop-save').textContent = 'Rename';
+      newFileNameEl.value = getActiveFileName();
+      newFilePop.hidden = false;
+      newFileNameEl.focus();
+      const dot = newFileNameEl.value.lastIndexOf('.');
+      newFileNameEl.setSelectionRange(0, dot > 0 ? dot : newFileNameEl.value.length);
+    }
+
+    renameBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openRenamePrompt();
+    });
+
+    fileTabsEl.addEventListener('click', (e) => {
+      const del = e.target.closest('[data-fdel]');
+      if (del) {
+        e.stopPropagation();
+        const delIdx = Number(del.dataset.fdel);
+        const list = filesByLang[activeLang];
+        if (list.length <= 1) return;
+        list.splice(delIdx, 1);
+        if (activeFileIdx[activeLang] >= list.length) activeFileIdx[activeLang] = list.length - 1;
+        else if (delIdx < activeFileIdx[activeLang]) activeFileIdx[activeLang]--;
+        codeEl.value = getActiveFile(activeLang).code;
+        renderFileTabs();
+        errorLines.clear();
+        updateGutter();
+        scheduleLiveDiagnostics();
+        return;
+      }
+      const tab = e.target.closest('[data-fidx]');
+      if (tab) selectFileTab(Number(tab.dataset.fidx));
+    });
+
+    fileTabsEl.addEventListener('dblclick', (e) => {
+      const tab = e.target.closest('[data-fidx]');
+      if (!tab) return;
+      selectFileTab(Number(tab.dataset.fidx));
+      openRenamePrompt();
+    });
+
+    newFilePop.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = normalizeFileName(newFileNameEl.value, activeLang);
+      if (!name) return;
+      const list = filesByLang[activeLang];
+      if (renameMode) {
+        const cur = getActiveFile(activeLang);
+        if (list.some((f, idx) => idx !== activeFileIdx[activeLang] && f.name.toLowerCase() === name.toLowerCase())) {
+          if (window.showToast) window.showToast(name + ' already exists', '⚠️');
+          return;
+        }
+        cur.name = name;
+        closeFilePops();
+        renderFileTabs();
+        updateCursor();
+        if (window.showToast) window.showToast('Renamed to ' + name, '✎');
+        return;
+      }
+      if (list.some((f) => f.name.toLowerCase() === name.toLowerCase())) {
+        if (window.showToast) window.showToast(name + ' already exists — switched to it', '📄');
+        const hit = list.findIndex((f) => f.name.toLowerCase() === name.toLowerCase());
+        closeFilePops();
+        selectFileTab(hit);
+        return;
+      }
+      if (editorReady) getActiveFile(activeLang).code = codeEl.value;
+      list.push({ name, code: starterForFile(name, activeLang) });
+      activeFileIdx[activeLang] = list.length - 1;
+      closeFilePops();
+      codeEl.value = getActiveFile(activeLang).code;
+      renderFileTabs();
+      errorLines.clear();
+      updateGutter();
+      scheduleLiveDiagnostics();
+      codeEl.focus();
+      if (window.showToast) window.showToast('Created ' + name, '📄');
+    });
+
+    dlBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = dlPop.hidden;
+      closeFilePops();
+      closeVerMenu();
+      if (willOpen) {
+        dlNameEl.value = getActiveFileName();
+        dlPop.hidden = false;
+        dlNameEl.focus();
+        const dot = dlNameEl.value.lastIndexOf('.');
+        dlNameEl.setSelectionRange(0, dot > 0 ? dot : dlNameEl.value.length);
+      }
+    });
+
+    dlPop.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fileName = normalizeFileName(dlNameEl.value || getActiveFileName(), activeLang) || getActiveFileName();
+      const blob = new Blob([codeEl.value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      closeFilePops();
+      if (window.showToast) window.showToast('Downloaded ' + fileName + ' ⬇', '✓');
+    });
+
     document.addEventListener('click', (e) => {
       if (!verMenuEl.hidden && !verBarEl.contains(e.target)) closeVerMenu();
+      if (!newFilePop.hidden && !newFileWrap.contains(e.target) && e.target !== renameBtn) closeFilePops();
+      if (!dlPop.hidden && !dlWrap.contains(e.target)) closeFilePops();
     });
 
     function switchLanguage(lang) {
@@ -5272,9 +5536,10 @@ public class Main {
       editorReady = true;
       activeLang = lang;
       langBtns.forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
-      fileBadgeEl.textContent = LANGS[lang].ext;
       badgeEl.textContent = LANGS[lang].badge;
+      renderFileTabs();
       renderVersions(lang);
+      closeFilePops();
       codeEl.value = buffers[lang] != null ? buffers[lang] : LANGS[lang].code;
       stdinEl.value = stdinBuffers[lang] || '';
       codeEl.style.tabSize = highlightEl.style.tabSize = String(LANGS[lang].indent || 4);
@@ -5560,7 +5825,7 @@ public class Main {
         setStatus('◌ Running...', 'busy');
       } else {
         setStatus('◌ Auto-compiling...', 'busy');
-        applyDiagnostics([], 'Live compiling ' + LANGS[lang].ext + '...');
+        applyDiagnostics([], 'Live compiling ' + getActiveFileName(lang) + '...');
       }
       const start = performance.now();
 
@@ -5574,12 +5839,13 @@ public class Main {
         const verObj = (LANGS[lang].versions || []).find((v) => v.id === verId) || {};
 
         if (lang === 'javascript') {
+          const fname = getActiveFileName('javascript');
           if (verObj.wandbox) {
-            if (!autoMode) beginConsole('$ ' + verObj.wandbox + ' ' + LANGS.javascript.ext, 'Running on ' + verObj.label + '...');
+            if (!autoMode) beginConsole('$ ' + verObj.wandbox + ' ' + fname, 'Running on ' + verObj.label + '...');
             try {
               const data = await runWandbox(verObj.wandbox, code, stdin);
               if (isStale()) return;
-              if (autoMode) beginConsole('$ ' + verObj.wandbox + ' ' + LANGS.javascript.ext + ' (auto)');
+              if (autoMode) beginConsole('$ ' + verObj.wandbox + ' ' + fname + ' (auto)');
               else hideLoader();
               if (data.program_output) appendOutput(data.program_output, 'out');
               if (data.program_error) appendOutput(data.program_error, 'err');
@@ -5595,10 +5861,10 @@ public class Main {
               if (isStale()) return;
             }
           }
-          if (!autoMode) beginConsole('$ node ' + LANGS.javascript.ext + ' (' + (verObj.label || 'Latest') + ')', 'Running ' + LANGS.javascript.ext + '...');
+          if (!autoMode) beginConsole('$ node ' + fname + ' (' + (verObj.label || 'Latest') + ')', 'Running ' + fname + '...');
           const res = await runJsWorker(code, stdin);
           if (isStale()) return;
-          if (autoMode) beginConsole('$ node ' + LANGS.javascript.ext + ' (auto)');
+          if (autoMode) beginConsole('$ node ' + fname + ' (auto)');
           else hideLoader();
           res.logs.forEach((l) => appendOutput(l.text, l.kind));
           if (res.logs.length === 0) appendOutput('(Program finished with no output)', 'sys');
@@ -5607,12 +5873,13 @@ public class Main {
           else applyDiagnostics([]);
           setStatus((res.ok ? (autoMode ? '✓ Live · ' : '✓ Exited 0 · ') : '✕ Error · ') + res.ms + 'ms', res.ok ? 'ok' : 'err');
         } else if (lang === 'python') {
+          const fname = getActiveFileName('python');
           if (verObj.wandbox) {
-            if (!autoMode) beginConsole('$ python' + verId + ' ' + LANGS.python.ext, 'Running on ' + verObj.label + '...');
+            if (!autoMode) beginConsole('$ python' + verId + ' ' + fname, 'Running on ' + verObj.label + '...');
             try {
               const data = await runWandbox(verObj.wandbox, code, stdin);
               if (isStale()) return;
-              if (autoMode) beginConsole('$ python' + verId + ' ' + LANGS.python.ext + ' (auto)');
+              if (autoMode) beginConsole('$ python' + verId + ' ' + fname + ' (auto)');
               else hideLoader();
               if (data.program_output) appendOutput(data.program_output, 'out');
               if (data.program_error) appendOutput(data.program_error, 'err');
@@ -5628,7 +5895,7 @@ public class Main {
               if (isStale()) return;
             }
           }
-          if (!autoMode) beginConsole('$ python3 ' + LANGS.python.ext + ' (WASM)', 'Loading Python 3.12 runtime...');
+          if (!autoMode) beginConsole('$ python3 ' + fname + ' (WASM)', 'Loading Python 3.12 runtime...');
           try {
             const pyodide = await loadPyodideRuntime((msg) => {
               if (isStale()) return;
@@ -5636,7 +5903,7 @@ public class Main {
               if (!autoMode) showLoader(msg);
             });
             if (isStale()) return;
-            if (autoMode) beginConsole('$ python3 ' + LANGS.python.ext + ' (auto)');
+            if (autoMode) beginConsole('$ python3 ' + fname + ' (auto)');
             else hideLoader();
             const pyStart = performance.now();
             const lines = stdin.split(/\r?\n/);
@@ -5656,9 +5923,9 @@ public class Main {
             if (/Pyodide CDN/i.test(msg)) {
               try {
                 if (!autoMode) showLoader('Running on Python cloud fallback...');
-                const c = await runCodapi('python', { 'main.py': code }, stdin);
+                const c = await runCodapi('python', { [fname]: code }, stdin);
                 if (isStale()) return;
-                if (autoMode) beginConsole('$ python3 ' + LANGS.python.ext + ' (auto)');
+                if (autoMode) beginConsole('$ python3 ' + fname + ' (auto)');
                 else hideLoader();
                 if (c.stdout) appendOutput(c.stdout, 'out');
                 if (c.stderr) appendOutput(c.stderr, 'err');
@@ -5673,7 +5940,7 @@ public class Main {
                 setStatus('✕ Offline / Blocked', 'err');
               }
             } else {
-              if (autoMode) beginConsole('$ python3 ' + LANGS.python.ext + ' (auto)');
+              if (autoMode) beginConsole('$ python3 ' + fname + ' (auto)');
               appendOutput(msg, 'err');
               applyDiagnostics(parseCompilerDiagnostics(msg, 'python'));
               setStatus('✕ Error · ' + Math.round(performance.now() - start) + 'ms', 'err');
@@ -5681,11 +5948,14 @@ public class Main {
           }
         } else if (lang === 'java') {
           const jv = verId;
+          const fname = getActiveFileName('java');
+          const clsMatch = code.match(/public\s+class\s+([A-Za-z_]\w*)/) || code.match(/\bclass\s+([A-Za-z_]\w*)/);
+          const mainCls = clsMatch ? clsMatch[1] : fname.replace(/\.java$/i, '');
           const relFlag = jv !== '25' ? '--release ' + jv + ' ' : '';
-          if (!autoMode) beginConsole('$ javac ' + relFlag + LANGS.java.ext + ' && java Main', 'Compiling & running ' + LANGS.java.ext + ' (Java ' + jv + ')...');
+          if (!autoMode) beginConsole('$ javac ' + relFlag + fname + ' && java ' + mainCls, 'Compiling & running ' + fname + ' (Java ' + jv + ')...');
           const res = await runJavaRemote(code, stdin, customApiEl.value.trim(), jv);
           if (isStale()) return;
-          if (autoMode) beginConsole('$ javac ' + relFlag + LANGS.java.ext + ' && java Main (auto)');
+          if (autoMode) beginConsole('$ javac ' + relFlag + fname + ' && java ' + mainCls + ' (auto)');
           else hideLoader();
           res.logs.forEach((l) => appendOutput(l.text, l.kind));
           if (res.logs.length === 0) appendOutput('(Program finished with no output)', 'sys');
@@ -5758,13 +6028,15 @@ public class Main {
       buffers[activeLang] = codeEl.value;
       updateGutter();
       scheduleLiveDiagnostics();
-      if (window.showToast) window.showToast('Formatted ' + LANGS[activeLang].ext + ' ✨', '✓');
+      if (window.showToast) window.showToast('Formatted ' + getActiveFileName() + ' ✨', '✓');
     });
     resetBtn.addEventListener('click', () => {
       const def = LANGS[activeLang];
-      codeEl.value = def.code;
+      const fname = getActiveFileName();
+      const resetCode = fname === def.ext ? def.code : starterForFile(fname, activeLang);
+      codeEl.value = resetCode;
       stdinEl.value = def.stdin || '';
-      buffers[activeLang] = def.code;
+      buffers[activeLang] = resetCode;
       stdinBuffers[activeLang] = stdinEl.value;
       errorLines.clear();
       applyDiagnostics([]);
@@ -5780,16 +6052,47 @@ public class Main {
       outEl.innerHTML = '<span class="comp-line-mute">Console cleared.</span>';
       setStatus('● Ready', '');
     });
-    closeBtn.addEventListener('click', closeCompiler);
-    backdrop.addEventListener('click', closeCompiler);
+    if (maxBtn) {
+      maxBtn.addEventListener('click', () => {
+        const isMax = modal.classList.toggle('maximized');
+        maxBtn.classList.toggle('active', isMax);
+        maxBtn.setAttribute('aria-pressed', String(isMax));
+        maxBtn.textContent = isMax ? '❐ Exit Full' : '⛶ Full';
+        maxBtn.title = isMax ? 'Restore centered modal size' : 'Expand to full browser window';
+        updateGutter();
+      });
+    }
+    if (tabBtn) {
+      tabBtn.addEventListener('click', () => {
+        buffers[activeLang] = codeEl.value;
+        stdinBuffers[activeLang] = stdinEl.value;
+        try {
+          localStorage.setItem('compilerTransfer.v1', JSON.stringify({
+            lang: activeLang,
+            versions,
+            filesByLang,
+            activeFileIdx,
+            stdinBuffers
+          }));
+        } catch (_) {}
+        window.open('compiler.html?lang=' + encodeURIComponent(activeLang), '_blank', 'noopener');
+      });
+    }
+    if (closeBtn) closeBtn.addEventListener('click', closeCompiler);
+    if (!isStandalone) backdrop.addEventListener('click', closeCompiler);
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (!newFilePop.hidden || !dlPop.hidden) { closeFilePops(); return; }
         if (!verMenuEl.hidden) { closeVerMenu(); return; }
-        if (modal.classList.contains('open')) closeCompiler();
+        if (!isStandalone && modal.classList.contains('open')) closeCompiler();
       }
     });
 
-    switchLanguage('python');
+    switchLanguage(initialLang);
+    if (isStandalone) {
+      document.body.classList.add('modal-open');
+      setTimeout(() => { codeEl.focus(); runBackgroundCompileCheck(); }, 60);
+    }
   }
 
   document.addEventListener('DOMContentLoaded', initLiveCompiler);
