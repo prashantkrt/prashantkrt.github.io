@@ -2444,34 +2444,81 @@ html[data-theme="pro-dark"] .comp-code-stage {
   -webkit-text-fill-color: transparent;
 }
 
-.comp-hint-pill {
-  font: 600 9.5px var(--mono);
-  color: var(--t3);
-  background: rgba(var(--ov-rgb), 0.04);
-  border: 1px solid var(--line);
+.comp-ver-drop {
+  position: relative;
+  z-index: 25;
+}
+.comp-ver-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 10px var(--mono);
+  color: var(--blue);
+  background: rgba(var(--blue-rgb), 0.14);
+  border: 1px solid rgba(var(--blue-rgb), 0.42);
   padding: 4px 10px;
   border-radius: 7px;
-}
-.comp-ver-select {
-  appearance: auto;
-  font: 700 9.5px var(--mono);
-  color: var(--strong);
-  background: rgba(var(--blue-rgb), 0.12);
-  border: 1px solid rgba(var(--blue-rgb), 0.34);
-  padding: 4px 8px;
-  border-radius: 7px;
   cursor: pointer;
-  outline: none;
-  transition: border-color 0.16s, background 0.16s;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
-.comp-ver-select:hover,
-.comp-ver-select:focus {
+.comp-ver-toggle:hover,
+.comp-ver-drop.open .comp-ver-toggle {
   border-color: var(--green);
   background: rgba(var(--green-rgb), 0.14);
+  color: var(--green);
 }
-html[data-mode="light"] .comp-ver-select {
+.comp-ver-caret {
+  font-size: 9px;
+  transition: transform 0.16s;
+}
+.comp-ver-drop.open .comp-ver-caret {
+  transform: rotate(180deg);
+}
+.comp-ver-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 230px;
+  padding: 5px;
+  border-radius: 9px;
+  background: rgb(var(--panel-rgb));
+  border: 1px solid rgba(var(--blue-rgb), 0.42);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 30;
+}
+.comp-ver-menu[hidden] { display: none; }
+.comp-ver-opt {
+  border: 0;
+  background: transparent;
+  color: var(--t1);
+  padding: 7px 10px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font: 600 10.5px var(--mono);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.14s, color 0.14s;
+}
+.comp-ver-opt:hover {
+  background: rgba(var(--blue-rgb), 0.16);
   color: var(--strong);
-  background: rgba(var(--blue-rgb), 0.08);
+}
+.comp-ver-opt.active {
+  background: rgba(var(--green-rgb), 0.16);
+  color: var(--green);
+}
+.comp-ver-sub {
+  font-size: 9px;
+  color: var(--muted);
+}
+.comp-ver-opt.active .comp-ver-sub {
+  color: var(--green);
 }
 
 .comp-suggest {

@@ -3997,15 +3997,15 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
   const LANGS = {
     python: {
       label: 'Python 3',
-      badge: 'CPython 3.15.2 (Latest)',
+      badge: 'Python 3.15 · Latest',
       ext: 'main.py',
       indent: 4,
       defaultVersion: '3.15',
       versions: [
-        { id: '3.15', label: 'Python 3.15 (Latest)', badge: 'CPython 3.15.2 · Latest', wandbox: 'cpython-3.15.2' },
-        { id: '3.14', label: 'Python 3.14', badge: 'CPython 3.14.10 · Cloud', wandbox: 'cpython-3.14.10' },
-        { id: '3.13', label: 'Python 3.13', badge: 'CPython 3.13.18 · Cloud', wandbox: 'cpython-3.13.18' },
-        { id: '3.12', label: 'Python 3.12 (WASM)', badge: 'Python 3.12 · Browser WebAssembly', wasm: true }
+        { id: '3.15', label: 'Python 3.15 (Latest)', sub: 'CPython 3.15.2', badge: 'Python 3.15.2 · Latest', wandbox: 'cpython-3.15.2' },
+        { id: '3.14', label: 'Python 3.14', sub: 'CPython 3.14.10', badge: 'Python 3.14.10 · Cloud', wandbox: 'cpython-3.14.10' },
+        { id: '3.13', label: 'Python 3.13', sub: 'CPython 3.13.18', badge: 'Python 3.13.18 · Cloud', wandbox: 'cpython-3.13.18' },
+        { id: '3.12', label: 'Python 3.12 (WASM)', sub: 'Browser WASM', badge: 'Python 3.12 · Browser WebAssembly', wasm: true }
       ],
       stdin: '',
       code: `print("Hello, World!")
@@ -4020,14 +4020,14 @@ print(greet("Developer"))
     },
     javascript: {
       label: 'JavaScript',
-      badge: 'ES2025 Latest · Browser Engine',
+      badge: 'ES2025 · Latest',
       ext: 'index.js',
       indent: 2,
       defaultVersion: 'es2025',
       versions: [
-        { id: 'es2025', label: 'ES2025 (Latest)', badge: 'ES2025 Latest · Browser Engine', worker: true },
-        { id: 'node20', label: 'Node.js 20 LTS', badge: 'Node.js v20.17.0 · Runtime', wandbox: 'nodejs-20.17.0' },
-        { id: 'node18', label: 'Node.js 18 LTS', badge: 'Node.js v18.20.4 · Runtime', wandbox: 'nodejs-18.20.4' }
+        { id: 'es2025', label: 'ES2025 (Latest)', sub: 'Browser Engine', badge: 'ES2025 · Latest (Browser Engine)', worker: true },
+        { id: 'node20', label: 'Node.js 20 LTS', sub: 'v20.17.0', badge: 'Node.js v20.17.0 · Cloud', wandbox: 'nodejs-20.17.0' },
+        { id: 'node18', label: 'Node.js 18 LTS', sub: 'v18.20.4', badge: 'Node.js v18.20.4 · Cloud', wandbox: 'nodejs-18.20.4' }
       ],
       stdin: '',
       code: `console.log("Hello, World!");
@@ -4041,16 +4041,16 @@ console.log(greet("Developer"));
     },
     java: {
       label: 'Java',
-      badge: 'OpenJDK 25.0.1 (Latest)',
+      badge: 'OpenJDK 25.0.1 · Latest',
       ext: 'Main.java',
       indent: 4,
       defaultVersion: '25',
       versions: [
-        { id: '25', label: 'Java 25 (Latest)', badge: 'OpenJDK 25.0.1 · Latest' },
-        { id: '21', label: 'Java 21 (LTS)', badge: 'OpenJDK 21 LTS · javac --release 21' },
-        { id: '17', label: 'Java 17 (LTS)', badge: 'OpenJDK 17 LTS · javac --release 17' },
-        { id: '11', label: 'Java 11 (LTS)', badge: 'OpenJDK 11 LTS · javac --release 11' },
-        { id: '8', label: 'Java 8 (LTS)', badge: 'OpenJDK 8 LTS · javac --release 8' }
+        { id: '8', short: '8', label: 'Java 8 (LTS)', sub: '--release 8', badge: 'OpenJDK 8 LTS · javac --release 8' },
+        { id: '11', short: '11', label: 'Java 11 (LTS)', sub: '--release 11', badge: 'OpenJDK 11 LTS · javac --release 11' },
+        { id: '17', short: '17', label: 'Java 17 (LTS)', sub: '--release 17', badge: 'OpenJDK 17 LTS · javac --release 17' },
+        { id: '21', short: '21', label: 'Java 21 (LTS)', sub: '--release 21', badge: 'OpenJDK 21 LTS · javac --release 21' },
+        { id: '25', short: '25', label: 'Java 25 (Latest)', sub: 'OpenJDK 25.0.1', badge: 'OpenJDK 25.0.1 · Latest' }
       ],
       stdin: '',
       code: `import java.util.*;
@@ -4307,10 +4307,15 @@ public class Main {
         <div class="comp-subbar">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="comp-file-pill" id="compFileBadge">main.py</span>
-            <select class="comp-ver-select" id="compVersionSelect" aria-label="Language version" title="Select runtime / compiler version"></select>
-            <span class="comp-hint-pill" id="compHintBadge">Snippets: pr · pf · def · fori · ifmain (+ Tab)</span>
+            <div class="comp-ver-drop" id="compVersionBar" style="display:none">
+              <button type="button" class="comp-ver-toggle" id="compVerToggle" aria-haspopup="listbox" aria-expanded="false">
+                <span id="compVerLabel">Java 25 (Latest)</span>
+                <span class="comp-ver-caret" aria-hidden="true">▾</span>
+              </button>
+              <div class="comp-ver-menu" id="compVerMenu" role="listbox" aria-label="Select version" hidden></div>
+            </div>
           </div>
-          <span class="comp-engine-pill" id="compEngineBadge">CPython 3.15.2 · Latest</span>
+          <span class="comp-engine-pill" id="compEngineBadge">Python 3.15.2 · Latest</span>
         </div>
         <div class="comp-workspace">
           <div class="comp-editor-pane">
@@ -4374,8 +4379,10 @@ public class Main {
     const backdrop = modal.querySelector('#compBackdrop');
     const clearBtn = modal.querySelector('#compClearBtn');
     const fileBadgeEl = modal.querySelector('#compFileBadge');
-    const verSelectEl = modal.querySelector('#compVersionSelect');
-    const hintBadgeEl = modal.querySelector('#compHintBadge');
+    const verBarEl = modal.querySelector('#compVersionBar');
+    const verToggleEl = modal.querySelector('#compVerToggle');
+    const verLabelEl = modal.querySelector('#compVerLabel');
+    const verMenuEl = modal.querySelector('#compVerMenu');
     const badgeEl = modal.querySelector('#compEngineBadge');
     const langBtns = modal.querySelectorAll('.comp-lang-btn');
     const apiToggle = modal.querySelector('#compApiToggle');
@@ -4440,46 +4447,104 @@ public class Main {
         { trigger: 'souf', kind: 'snippet', detail: 'System.out.printf()', body: 'System.out.printf("|%n");' },
         { trigger: 'psvm', kind: 'snippet', detail: 'public static void main', body: 'public static void main(String[] args) {\n    |\n}' },
         { trigger: 'main', kind: 'snippet', detail: 'public static void main', body: 'public static void main(String[] args) {\n    |\n}' },
-        { trigger: 'fori', kind: 'snippet', detail: 'for (int i = 0; ...)', body: 'for (int i = 0; i < |; i++) {\n    \n}' },
-        { trigger: 'iter', kind: 'snippet', detail: 'for (var item : ...)', body: 'for (var item : |) {\n    \n}' },
+        { trigger: 'fori', kind: 'snippet', detail: 'for (int i = 0; i < n; i++)', body: 'for (int i = 0; i < |; i++) {\n    \n}' },
+        { trigger: 'forr', kind: 'snippet', detail: 'Reverse for loop', body: 'for (int i = | - 1; i >= 0; i--) {\n    \n}' },
+        { trigger: 'iter', kind: 'snippet', detail: 'for (var item : col)', body: 'for (var item : |) {\n    \n}' },
+        { trigger: 'foreach', kind: 'snippet', detail: 'Enhanced for-each loop', body: 'for (var item : |) {\n    \n}' },
+        { trigger: 'while', kind: 'snippet', detail: 'while condition loop', body: 'while (|) {\n    \n}' },
+        { trigger: 'ifelse', kind: 'snippet', detail: 'if / else block', body: 'if (|) {\n    \n} else {\n    \n}' },
+        { trigger: 'switch', kind: 'snippet', detail: 'switch expression', body: 'switch (|) {\n    case 1 -> ;\n    default -> ;\n}' },
+        { trigger: 'trycatch', kind: 'snippet', detail: 'try / catch block', body: 'try {\n    |\n} catch (Exception e) {\n    e.printStackTrace();\n}' },
         { trigger: 'scanner', kind: 'snippet', detail: 'Scanner(System.in)', body: 'Scanner sc = new Scanner(System.in);|' },
+        { trigger: 'br', kind: 'snippet', detail: 'BufferedReader stdin', body: 'BufferedReader br = new BufferedReader(new InputStreamReader(System.in));|' },
+        { trigger: 'st', kind: 'snippet', detail: 'StringTokenizer line', body: 'StringTokenizer st = new StringTokenizer(|);' },
+        { trigger: 'list', kind: 'snippet', detail: 'List<Integer> ArrayList', body: 'List<Integer> list = new ArrayList<>();|' },
+        { trigger: 'map', kind: 'snippet', detail: 'Map<Integer, Integer> HashMap', body: 'Map<Integer, Integer> map = new HashMap<>();|' },
+        { trigger: 'set', kind: 'snippet', detail: 'Set<Integer> HashSet', body: 'Set<Integer> set = new HashSet<>();|' },
+        { trigger: 'stack', kind: 'snippet', detail: 'Deque<Integer> stack', body: 'Deque<Integer> stack = new ArrayDeque<>();|' },
+        { trigger: 'queue', kind: 'snippet', detail: 'Queue<Integer> queue', body: 'Queue<Integer> queue = new ArrayDeque<>();|' },
+        { trigger: 'pq', kind: 'snippet', detail: 'PriorityQueue min-heap', body: 'PriorityQueue<Integer> pq = new PriorityQueue<>();|' },
+        { trigger: 'minheap', kind: 'snippet', detail: 'Min-heap PriorityQueue', body: 'PriorityQueue<Integer> pq = new PriorityQueue<>();|' },
+        { trigger: 'maxheap', kind: 'snippet', detail: 'Max-heap PriorityQueue', body: 'PriorityQueue<Integer> pq = new PriorityQueue<>((a, b) -> Integer.compare(b, a));|' },
+        { trigger: 'sb', kind: 'snippet', detail: 'StringBuilder buffer', body: 'StringBuilder sb = new StringBuilder(|);' },
+        { trigger: 'cls', kind: 'snippet', detail: 'class declaration', body: 'class | {\n    \n}' },
         { trigger: 'System.out.println', kind: 'method', detail: 'Print line to stdout', body: 'System.out.println(|);' },
         { trigger: 'System.out.print', kind: 'method', detail: 'Print inline to stdout', body: 'System.out.print(|);' },
+        { trigger: 'System.out.printf', kind: 'method', detail: 'Formatted print', body: 'System.out.printf("|%n");' },
         { trigger: 'Arrays.toString', kind: 'method', detail: 'Format array as string', body: 'Arrays.toString(|)' },
         { trigger: 'Arrays.sort', kind: 'method', detail: 'Sort array in place', body: 'Arrays.sort(|);' },
-        { trigger: 'StringBuilder', kind: 'class', detail: 'Mutable string buffer', body: 'StringBuilder sb = new StringBuilder(|);' },
+        { trigger: 'Arrays.fill', kind: 'method', detail: 'Fill array with value', body: 'Arrays.fill(|, 0);' },
+        { trigger: 'Collections.sort', kind: 'method', detail: 'Sort list in place', body: 'Collections.sort(|);' },
+        { trigger: 'Collections.reverse', kind: 'method', detail: 'Reverse list in place', body: 'Collections.reverse(|);' },
+        { trigger: 'Math.max', kind: 'method', detail: 'Maximum of two values', body: 'Math.max(|, )' },
+        { trigger: 'Math.min', kind: 'method', detail: 'Minimum of two values', body: 'Math.min(|, )' },
+        { trigger: 'Integer.parseInt', kind: 'method', detail: 'Parse string to int', body: 'Integer.parseInt(|)' },
+        { trigger: 'StringBuilder', kind: 'class', detail: 'Mutable string builder', body: 'StringBuilder sb = new StringBuilder(|);' },
         { trigger: 'ArrayList', kind: 'class', detail: 'Resizable list collection', body: 'List<|> list = new ArrayList<>();' },
-        { trigger: 'HashMap', kind: 'class', detail: 'Key-value hash map', body: 'Map<|, ?> map = new HashMap<>();' }
+        { trigger: 'HashMap', kind: 'class', detail: 'Key-value hash map', body: 'Map<|, ?> map = new HashMap<>();' },
+        { trigger: 'HashSet', kind: 'class', detail: 'Unique hash set', body: 'Set<|> set = new HashSet<>();' },
+        { trigger: 'PriorityQueue', kind: 'class', detail: 'Heap priority queue', body: 'PriorityQueue<|> pq = new PriorityQueue<>();' }
       ],
       python: [
         { trigger: 'pr', kind: 'snippet', detail: 'print()', body: 'print(|)' },
         { trigger: 'pf', kind: 'snippet', detail: 'print(f"...")', body: 'print(f"|")' },
         { trigger: 'def', kind: 'snippet', detail: 'def func():', body: 'def |():\n    pass' },
-        { trigger: 'fori', kind: 'snippet', detail: 'for i in range():', body: 'for i in range(|):\n    ' },
-        { trigger: 'cls', kind: 'snippet', detail: 'class definition', body: 'class |:\n    def __init__(self):\n        pass' },
+        { trigger: 'cls', kind: 'snippet', detail: 'class with __init__', body: 'class |:\n    def __init__(self):\n        pass' },
+        { trigger: 'init', kind: 'snippet', detail: 'def __init__(self):', body: 'def __init__(self, |):\n    pass' },
+        { trigger: 'fori', kind: 'snippet', detail: 'for i in range(n):', body: 'for i in range(|):\n    ' },
+        { trigger: 'forr', kind: 'snippet', detail: 'Reverse range loop', body: 'for i in range(| - 1, -1, -1):\n    ' },
+        { trigger: 'fore', kind: 'snippet', detail: 'for idx, val in enumerate()', body: 'for idx, val in enumerate(|):\n    ' },
+        { trigger: 'while', kind: 'snippet', detail: 'while condition:', body: 'while |:\n    ' },
+        { trigger: 'ifelse', kind: 'snippet', detail: 'if / else block', body: 'if |:\n    pass\nelse:\n    pass' },
+        { trigger: 'lc', kind: 'snippet', detail: 'List comprehension', body: '[x for x in |]' },
+        { trigger: 'dc', kind: 'snippet', detail: 'Dict comprehension', body: '{k: v for k, v in |}' },
+        { trigger: 'grid', kind: 'snippet', detail: '2D matrix grid', body: '[[0] * m for _ in range(|)]' },
+        { trigger: 'deque', kind: 'snippet', detail: 'collections.deque BFS queue', body: 'from collections import deque\nq = deque([|])' },
+        { trigger: 'counter', kind: 'snippet', detail: 'collections.Counter', body: 'from collections import Counter\ncounts = Counter(|)' },
+        { trigger: 'ddict', kind: 'snippet', detail: 'collections.defaultdict', body: 'from collections import defaultdict\nadj = defaultdict(list)|' },
+        { trigger: 'heap', kind: 'snippet', detail: 'import heapq min-heap', body: 'import heapq\nh = []\nheapq.heappush(h, |)' },
+        { trigger: 'lru', kind: 'snippet', detail: '@lru_cache(None) memoization', body: 'from functools import lru_cache\n@lru_cache(None)\ndef dfs(|):\n    pass' },
+        { trigger: 'inf', kind: 'snippet', detail: 'float("inf") infinity', body: 'float("inf")|' },
+        { trigger: 'readline', kind: 'snippet', detail: 'Fast sys.stdin input', body: 'import sys\nline = sys.stdin.readline().strip()|' },
+        { trigger: 'tryexcept', kind: 'snippet', detail: 'try / except block', body: 'try:\n    |\nexcept Exception as e:\n    print(e)' },
         { trigger: 'ifmain', kind: 'snippet', detail: 'if __name__ == "__main__":', body: 'if __name__ == "__main__":\n    |' },
-        { trigger: 'main', kind: 'snippet', detail: 'class Main + main()', body: 'class Main:\n    @staticmethod\n    def main():\n        print(|)\n\n\nif __name__ == "__main__":\n    Main.main()' },
+        { trigger: 'main', kind: 'snippet', detail: 'def main() + entrypoint', body: 'def main():\n    |\n\n\nif __name__ == "__main__":\n    main()' },
         { trigger: 'print', kind: 'method', detail: 'Print to stdout', body: 'print(|)' },
         { trigger: 'enumerate', kind: 'method', detail: 'Index + value iterator', body: 'enumerate(|)' },
-        { trigger: 'sorted', kind: 'method', detail: 'Return sorted list', body: 'sorted(|)' }
+        { trigger: 'sorted', kind: 'method', detail: 'Return sorted list', body: 'sorted(|)' },
+        { trigger: 'bisect_left', kind: 'method', detail: 'Binary search lower bound', body: 'bisect_left(|, target)' },
+        { trigger: 'zip', kind: 'method', detail: 'Zip parallel iterables', body: 'zip(|, )' }
       ],
       javascript: [
         { trigger: 'clg', kind: 'snippet', detail: 'console.log()', body: 'console.log(|);' },
         { trigger: 'log', kind: 'snippet', detail: 'console.log()', body: 'console.log(|);' },
         { trigger: 'cerr', kind: 'snippet', detail: 'console.error()', body: 'console.error(|);' },
+        { trigger: 'cwarn', kind: 'snippet', detail: 'console.warn()', body: 'console.warn(|);' },
         { trigger: 'ctab', kind: 'snippet', detail: 'console.table()', body: 'console.table(|);' },
         { trigger: 'fn', kind: 'snippet', detail: 'function name() {}', body: 'function |() {\n  \n}' },
         { trigger: 'afn', kind: 'snippet', detail: 'const fn = () => {}', body: 'const | = () => {\n  \n};' },
-        { trigger: 'fori', kind: 'snippet', detail: 'for (let i = 0; ...)', body: 'for (let i = 0; i < |; i++) {\n  \n}' },
-        { trigger: 'forof', kind: 'snippet', detail: 'for (const item of ...)', body: 'for (const item of |) {\n  \n}' },
+        { trigger: 'asyncfn', kind: 'snippet', detail: 'async function', body: 'async function |() {\n  \n}' },
+        { trigger: 'cls', kind: 'snippet', detail: 'class declaration', body: 'class | {\n  constructor() {\n    \n  }\n}' },
+        { trigger: 'fori', kind: 'snippet', detail: 'for (let i = 0; i < n; i++)', body: 'for (let i = 0; i < |; i++) {\n  \n}' },
+        { trigger: 'forr', kind: 'snippet', detail: 'Reverse for loop', body: 'for (let i = | - 1; i >= 0; i--) {\n  \n}' },
+        { trigger: 'forof', kind: 'snippet', detail: 'for (const item of arr)', body: 'for (const item of |) {\n  \n}' },
+        { trigger: 'forin', kind: 'snippet', detail: 'for (const key in obj)', body: 'for (const key in |) {\n  \n}' },
+        { trigger: 'while', kind: 'snippet', detail: 'while condition loop', body: 'while (|) {\n  \n}' },
+        { trigger: 'ifelse', kind: 'snippet', detail: 'if / else block', body: 'if (|) {\n  \n} else {\n  \n}' },
+        { trigger: 'trycatch', kind: 'snippet', detail: 'try / catch block', body: 'try {\n  |\n} catch (err) {\n  console.error(err);\n}' },
+        { trigger: 'map', kind: 'snippet', detail: 'new Map() hash map', body: 'const map = new Map(|);' },
+        { trigger: 'set', kind: 'snippet', detail: 'new Set() unique set', body: 'const set = new Set(|);' },
+        { trigger: 'arr2d', kind: 'snippet', detail: '2D matrix array', body: 'const grid = Array.from({ length: | }, () => Array(m).fill(0));' },
+        { trigger: 'sortasc', kind: 'snippet', detail: 'Numeric ascending sort', body: '.sort((a, b) => a - b)|' },
+        { trigger: 'sortdesc', kind: 'snippet', detail: 'Numeric descending sort', body: '.sort((a, b) => b - a)|' },
         { trigger: 'console.log', kind: 'method', detail: 'Log output to console', body: 'console.log(|);' },
-        { trigger: 'JSON.stringify', kind: 'method', detail: 'Serialize to JSON', body: 'JSON.stringify(|)' }
+        { trigger: 'JSON.stringify', kind: 'method', detail: 'Serialize to JSON', body: 'JSON.stringify(|)' },
+        { trigger: 'JSON.parse', kind: 'method', detail: 'Parse JSON string', body: 'JSON.parse(|)' },
+        { trigger: 'Object.entries', kind: 'method', detail: 'Key-value pairs array', body: 'Object.entries(|)' },
+        { trigger: 'Math.max', kind: 'method', detail: 'Maximum number', body: 'Math.max(|)' },
+        { trigger: 'Math.min', kind: 'method', detail: 'Minimum number', body: 'Math.min(|)' },
+        { trigger: 'Promise.all', kind: 'method', detail: 'Await parallel promises', body: 'await Promise.all([|])' }
       ]
-    };
-    const HINT_TEXT = {
-      java: 'Snippets: sout · sysout · psvm · fori (+ Tab)',
-      javascript: 'Snippets: clg · log · afn · fori (+ Tab)',
-      python: 'Snippets: pr · pf · def · fori · ifmain (+ Tab)'
     };
 
     let suggestItems = [];
@@ -5180,19 +5245,60 @@ __out
       outEl.scrollTop = outEl.scrollHeight;
     }
 
+    function closeVerMenu() {
+      verMenuEl.hidden = true;
+      verToggleEl.setAttribute('aria-expanded', 'false');
+      verBarEl.classList.remove('open');
+    }
+
     function renderVersions(lang) {
       const list = LANGS[lang].versions || [];
       const cur = versions[lang] || LANGS[lang].defaultVersion;
-      verSelectEl.innerHTML = list.map((v) => '<option value="' + esc(v.id) + '">' + esc(v.label) + '</option>').join('');
-      verSelectEl.value = cur;
       const picked = list.find((v) => v.id === cur) || list[0];
+      verBarEl.style.display = 'inline-block';
+      verLabelEl.textContent = picked ? picked.label : LANGS[lang].label;
+      verMenuEl.setAttribute('aria-label', 'Select ' + LANGS[lang].label + ' version');
+      verMenuEl.innerHTML = list.map((v) => {
+        const active = v.id === cur;
+        const sub = v.sub || '';
+        return (
+          '<button type="button" role="option" aria-selected="' + active + '" class="comp-ver-opt' + (active ? ' active' : '') + '" data-ver="' + esc(v.id) + '">' +
+            '<span>' + esc(v.label) + '</span>' +
+            '<span class="comp-ver-sub">' + esc(sub) + (active ? ' ✓' : '') + '</span>' +
+          '</button>'
+        );
+      }).join('');
       if (picked && picked.badge) badgeEl.textContent = picked.badge;
     }
 
-    verSelectEl.addEventListener('change', () => {
-      versions[activeLang] = verSelectEl.value;
+    verToggleEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = verMenuEl.hidden;
+      verMenuEl.hidden = !willOpen;
+      verToggleEl.setAttribute('aria-expanded', String(willOpen));
+      verBarEl.classList.toggle('open', willOpen);
+    });
+
+    verMenuEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.comp-ver-opt');
+      if (!btn) return;
+      versions[activeLang] = btn.dataset.ver;
+      closeVerMenu();
       renderVersions(activeLang);
-      scheduleLiveDiagnostics();
+      errorLines.clear();
+      updateGutter();
+      if (autoCompile && !analyzeCodeLocal(codeEl.value, activeLang, 0).length) {
+        runBackgroundCompileCheck();
+      } else {
+        scheduleLiveDiagnostics();
+      }
+      const picked = (LANGS[activeLang].versions || []).find((v) => v.id === btn.dataset.ver);
+      const icon = activeLang === 'python' ? '🐍' : activeLang === 'javascript' ? '⚡' : '☕';
+      if (window.showToast && picked) window.showToast('Switched to ' + picked.label, icon);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!verMenuEl.hidden && !verBarEl.contains(e.target)) closeVerMenu();
     });
 
     function switchLanguage(lang) {
@@ -5205,7 +5311,6 @@ __out
       activeLang = lang;
       langBtns.forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
       fileBadgeEl.textContent = LANGS[lang].ext;
-      if (hintBadgeEl) hintBadgeEl.textContent = HINT_TEXT[lang] || '';
       badgeEl.textContent = LANGS[lang].badge;
       renderVersions(lang);
       codeEl.value = buffers[lang] != null ? buffers[lang] : LANGS[lang].code;
@@ -5667,7 +5772,10 @@ __out
     closeBtn.addEventListener('click', closeCompiler);
     backdrop.addEventListener('click', closeCompiler);
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && modal.classList.contains('open')) closeCompiler();
+      if (e.key === 'Escape') {
+        if (!verMenuEl.hidden) { closeVerMenu(); return; }
+        if (modal.classList.contains('open')) closeCompiler();
+      }
     });
 
     switchLanguage('python');
