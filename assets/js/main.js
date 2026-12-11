@@ -5132,69 +5132,31 @@ public class Main {
       if (!codeSnapshot.trim()) { applyDiagnostics([]); return; }
       const localDiags = analyzeCodeLocal(codeSnapshot, langSnapshot, 0);
       if (localDiags.length) { applyDiagnostics(localDiags); return; }
-
-      const seq = ++compileSeq;
-      if (langSnapshot === 'python') {
-        if (!window.loadPyodide && !pyodidePromise) return;
-        try {
-          applyDiagnostics([], 'Checking Python AST...');
-          const pyodide = await loadPyodideRuntime();
-          if (seq !== compileSeq || activeLang !== 'python' || codeEl.value !== codeSnapshot) return;
-          pyodide.globals.set('__comp_src', codeSnapshot);
-          const pyRes = pyodide.runPython(`
-import ast, json
-try:
-    ast.parse(__comp_src)
-    __out = json.dumps({"ok": True})
-except SyntaxError as e:
-    __out = json.dumps({"ok": False, "line": e.lineno or 1, "msg": f"SyntaxError: {e.msg}"})
-__out
-`);
-          const parsed = JSON.parse(pyRes);
-          if (!parsed.ok) applyDiagnostics([{ line: parsed.line, message: parsed.msg }]);
-          else applyDiagnostics([]);
-        } catch (_) {
-          applyDiagnostics([]);
-        }
+      if (/while\s*\(\s*true\s*\)|while\s+True\b|for\s*\(\s*;\s*;/.test(codeSnapshot)) {
+        problemsEl.innerHTML = '<span class="comp-prob-mute">○ Auto-run skipped (loop detected) — press ▶ Run Code</span>';
         return;
       }
-
-      if (langSnapshot === 'java') {
-        if (/while\s*\(\s*true\s*\)|for\s*\(\s*;\s*;/.test(codeSnapshot)) {
-          applyDiagnostics([]);
-          return;
-        }
-        applyDiagnostics([], 'Compiling ' + LANGS.java.ext + ' (Java ' + versions.java + ')...');
-        try {
-          const res = await runJavaRemote(codeSnapshot, stdinEl.value, customApiEl.value.trim(), versions.java);
-          if (seq !== compileSeq || activeLang !== 'java' || codeEl.value !== codeSnapshot) return;
-          const errLogs = res.logs.filter((l) => l.kind === 'err').map((l) => l.text).join('\n');
-          if (!res.ok || errLogs) {
-            const parsed = parseCompilerDiagnostics(errLogs, 'java');
-            applyDiagnostics(parsed.length ? parsed : [{ line: 1, message: 'Compilation failed' }]);
-          } else {
-            applyDiagnostics([]);
-          }
-        } catch (_) {
-          if (seq === compileSeq) applyDiagnostics([]);
-        }
-      }
+      await execute(true);
     }
 
     function scheduleLiveDiagnostics() {
       clearTimeout(lintTimer);
       clearTimeout(compileTimer);
+      if (!autoCompile) {
+        problemsEl.innerHTML = '<span class="comp-prob-mute">○ Auto-Compile OFF · Press ▶ Run Code (or Ctrl+Enter)</span>';
+        return;
+      }
       const code = codeEl.value;
       const lang = activeLang;
       const activeLn = getActiveLineNum();
       lastCaretLine = activeLn;
       // Only lint already-finished lines while typing; never error the active line mid-word
       lintTimer = setTimeout(() => {
-        if (codeEl.value !== code || activeLang !== lang) return;
+        if (!autoCompile || codeEl.value !== code || activeLang !== lang) return;
         const completedDiags = analyzeCodeLocal(code, lang, activeLn);
         applyDiagnostics(completedDiags);
-        if (autoCompile && !completedDiags.length) {
-          compileTimer = setTimeout(runBackgroundCompileCheck, lang === 'java' ? 1800 : 1200);
+        if (!completedDiags.length) {
+          compileTimer = setTimeout(runBackgroundCompileCheck, lang === 'java' ? 1200 : 750);
         }
       }, 200);
     }
@@ -5580,27 +5542,45 @@ __out
       if (loader) loader.remove();
     }
 
-    async function execute() {
+    async function execute(isAuto) {
+      const autoMode = isAuto === true;
       const code = codeEl.value;
+      const lang = activeLang;
+      const verId = versions[lang];
       const stdin = stdinEl.value;
       if (!code.trim()) return;
 
-      outEl.innerHTML = '';
-      runBtn.disabled = true;
-      runBtn.innerHTML = '<span class="comp-spinner" aria-hidden="true"></span> Running...';
-      setStatus('◌ Running...', 'busy');
+      const seq = ++compileSeq;
+      const isStale = () => autoMode && (seq !== compileSeq || codeEl.value !== code || activeLang !== lang || !autoCompile);
+
+      if (!autoMode) {
+        outEl.innerHTML = '';
+        runBtn.disabled = true;
+        runBtn.innerHTML = '<span class="comp-spinner" aria-hidden="true"></span> Running...';
+        setStatus('◌ Running...', 'busy');
+      } else {
+        setStatus('◌ Auto-compiling...', 'busy');
+        applyDiagnostics([], 'Live compiling ' + LANGS[lang].ext + '...');
+      }
       const start = performance.now();
 
-      try {
-        const verObj = (LANGS[activeLang].versions || []).find((v) => v.id === versions[activeLang]) || {};
+      const beginConsole = (cmdLine, loaderMsg) => {
+        outEl.innerHTML = '';
+        appendOutput(cmdLine, 'sys');
+        if (!autoMode && loaderMsg) showLoader(loaderMsg);
+      };
 
-        if (activeLang === 'javascript') {
+      try {
+        const verObj = (LANGS[lang].versions || []).find((v) => v.id === verId) || {};
+
+        if (lang === 'javascript') {
           if (verObj.wandbox) {
-            appendOutput('$ ' + verObj.wandbox + ' ' + LANGS.javascript.ext, 'sys');
-            showLoader('Running on ' + verObj.label + '...');
+            if (!autoMode) beginConsole('$ ' + verObj.wandbox + ' ' + LANGS.javascript.ext, 'Running on ' + verObj.label + '...');
             try {
               const data = await runWandbox(verObj.wandbox, code, stdin);
-              hideLoader();
+              if (isStale()) return;
+              if (autoMode) beginConsole('$ ' + verObj.wandbox + ' ' + LANGS.javascript.ext + ' (auto)');
+              else hideLoader();
               if (data.program_output) appendOutput(data.program_output, 'out');
               if (data.program_error) appendOutput(data.program_error, 'err');
               if (data.compiler_message) appendOutput(data.compiler_message, 'err');
@@ -5608,29 +5588,32 @@ __out
               const ok = data.status === '0';
               if (!ok) applyDiagnostics(parseCompilerDiagnostics(data.program_error || data.compiler_message || '', 'javascript'));
               else applyDiagnostics([]);
-              setStatus((ok ? '✓ Exited 0 · ' : '✕ Error · ') + Math.round(performance.now() - start) + 'ms', ok ? 'ok' : 'err');
+              setStatus((ok ? (autoMode ? '✓ Live · ' : '✓ Exited 0 · ') : '✕ Error · ') + Math.round(performance.now() - start) + 'ms', ok ? 'ok' : 'err');
               return;
             } catch (_) {
-              hideLoader();
+              if (!autoMode) hideLoader();
+              if (isStale()) return;
             }
           }
-          appendOutput('$ node ' + LANGS.javascript.ext + ' (' + (verObj.label || 'Latest') + ')', 'sys');
-          showLoader('Running ' + LANGS.javascript.ext + ' (' + (verObj.label || 'Latest') + ')...');
+          if (!autoMode) beginConsole('$ node ' + LANGS.javascript.ext + ' (' + (verObj.label || 'Latest') + ')', 'Running ' + LANGS.javascript.ext + '...');
           const res = await runJsWorker(code, stdin);
-          hideLoader();
+          if (isStale()) return;
+          if (autoMode) beginConsole('$ node ' + LANGS.javascript.ext + ' (auto)');
+          else hideLoader();
           res.logs.forEach((l) => appendOutput(l.text, l.kind));
           if (res.logs.length === 0) appendOutput('(Program finished with no output)', 'sys');
           const errTxt = res.logs.filter((l) => l.kind === 'err').map((l) => l.text).join('\n');
           if (!res.ok || errTxt) applyDiagnostics(parseCompilerDiagnostics(errTxt, 'javascript'));
           else applyDiagnostics([]);
-          setStatus((res.ok ? '✓ Exited 0 · ' : '✕ Error · ') + res.ms + 'ms', res.ok ? 'ok' : 'err');
-        } else if (activeLang === 'python') {
+          setStatus((res.ok ? (autoMode ? '✓ Live · ' : '✓ Exited 0 · ') : '✕ Error · ') + res.ms + 'ms', res.ok ? 'ok' : 'err');
+        } else if (lang === 'python') {
           if (verObj.wandbox) {
-            appendOutput('$ python' + versions.python + ' ' + LANGS.python.ext, 'sys');
-            showLoader('Running on ' + verObj.label + '...');
+            if (!autoMode) beginConsole('$ python' + verId + ' ' + LANGS.python.ext, 'Running on ' + verObj.label + '...');
             try {
               const data = await runWandbox(verObj.wandbox, code, stdin);
-              hideLoader();
+              if (isStale()) return;
+              if (autoMode) beginConsole('$ python' + verId + ' ' + LANGS.python.ext + ' (auto)');
+              else hideLoader();
               if (data.program_output) appendOutput(data.program_output, 'out');
               if (data.program_error) appendOutput(data.program_error, 'err');
               if (data.compiler_message) appendOutput(data.compiler_message, 'err');
@@ -5638,20 +5621,23 @@ __out
               const ok = data.status === '0';
               if (!ok) applyDiagnostics(parseCompilerDiagnostics(data.program_error || data.compiler_message || '', 'python'));
               else applyDiagnostics([]);
-              setStatus((ok ? '✓ Exited 0 · ' : '✕ Error · ') + Math.round(performance.now() - start) + 'ms', ok ? 'ok' : 'err');
+              setStatus((ok ? (autoMode ? '✓ Live · ' : '✓ Exited 0 · ') : '✕ Error · ') + Math.round(performance.now() - start) + 'ms', ok ? 'ok' : 'err');
               return;
             } catch (_) {
-              hideLoader();
+              if (!autoMode) hideLoader();
+              if (isStale()) return;
             }
           }
-          appendOutput('$ python3 ' + LANGS.python.ext + ' (WASM)', 'sys');
-          showLoader('Loading Python 3.12 runtime...');
+          if (!autoMode) beginConsole('$ python3 ' + LANGS.python.ext + ' (WASM)', 'Loading Python 3.12 runtime...');
           try {
             const pyodide = await loadPyodideRuntime((msg) => {
+              if (isStale()) return;
               setStatus('◌ ' + msg, 'busy');
-              showLoader(msg);
+              if (!autoMode) showLoader(msg);
             });
-            hideLoader();
+            if (isStale()) return;
+            if (autoMode) beginConsole('$ python3 ' + LANGS.python.ext + ' (auto)');
+            else hideLoader();
             const pyStart = performance.now();
             const lines = stdin.split(/\r?\n/);
             let lineIdx = 0;
@@ -5662,56 +5648,69 @@ __out
             const ms = Math.round(performance.now() - pyStart);
             if (outEl.children.length <= 1) appendOutput('(Program finished with no output)', 'sys');
             applyDiagnostics([]);
-            setStatus('✓ Exited 0 · ' + ms + 'ms', 'ok');
+            setStatus((autoMode ? '✓ Live · ' : '✓ Exited 0 · ') + ms + 'ms', 'ok');
           } catch (pyErr) {
-            hideLoader();
+            if (isStale()) return;
+            if (!autoMode) hideLoader();
             const msg = String(pyErr && pyErr.message ? pyErr.message : pyErr);
-            // If CDN blocked/offline, try Codapi Python fallback
             if (/Pyodide CDN/i.test(msg)) {
               try {
-                showLoader('Running on Python cloud fallback...');
+                if (!autoMode) showLoader('Running on Python cloud fallback...');
                 const c = await runCodapi('python', { 'main.py': code }, stdin);
-                hideLoader();
+                if (isStale()) return;
+                if (autoMode) beginConsole('$ python3 ' + LANGS.python.ext + ' (auto)');
+                else hideLoader();
                 if (c.stdout) appendOutput(c.stdout, 'out');
                 if (c.stderr) appendOutput(c.stderr, 'err');
                 if (c.stderr || !c.ok) applyDiagnostics(parseCompilerDiagnostics(c.stderr || '', 'python'));
                 else applyDiagnostics([]);
-                setStatus((c.ok && !c.stderr ? '✓ Exited 0 · ' : '✕ Error · ') + (c.duration || 0) + 'ms', c.ok && !c.stderr ? 'ok' : 'err');
+                setStatus((c.ok && !c.stderr ? (autoMode ? '✓ Live · ' : '✓ Exited 0 · ') : '✕ Error · ') + (c.duration || 0) + 'ms', c.ok && !c.stderr ? 'ok' : 'err');
               } catch (apiErr) {
-                hideLoader();
-                appendOutput('Python runtime failed to load (offline or CDN/API blocked): ' + apiErr.message, 'err');
+                if (!autoMode) {
+                  hideLoader();
+                  appendOutput('Python runtime failed to load (offline or CDN/API blocked): ' + apiErr.message, 'err');
+                }
                 setStatus('✕ Offline / Blocked', 'err');
               }
             } else {
+              if (autoMode) beginConsole('$ python3 ' + LANGS.python.ext + ' (auto)');
               appendOutput(msg, 'err');
               applyDiagnostics(parseCompilerDiagnostics(msg, 'python'));
               setStatus('✕ Error · ' + Math.round(performance.now() - start) + 'ms', 'err');
             }
           }
-        } else if (activeLang === 'java') {
-          const jv = versions.java;
+        } else if (lang === 'java') {
+          const jv = verId;
           const relFlag = jv !== '25' ? '--release ' + jv + ' ' : '';
-          appendOutput('$ javac ' + relFlag + LANGS.java.ext + ' && java Main', 'sys');
-          showLoader('Compiling & running ' + LANGS.java.ext + ' (Java ' + jv + ')...');
+          if (!autoMode) beginConsole('$ javac ' + relFlag + LANGS.java.ext + ' && java Main', 'Compiling & running ' + LANGS.java.ext + ' (Java ' + jv + ')...');
           const res = await runJavaRemote(code, stdin, customApiEl.value.trim(), jv);
-          hideLoader();
+          if (isStale()) return;
+          if (autoMode) beginConsole('$ javac ' + relFlag + LANGS.java.ext + ' && java Main (auto)');
+          else hideLoader();
           res.logs.forEach((l) => appendOutput(l.text, l.kind));
           if (res.logs.length === 0) appendOutput('(Program finished with no output)', 'sys');
           const errTxt = res.logs.filter((l) => l.kind === 'err').map((l) => l.text).join('\n');
           if (!res.ok || errTxt) applyDiagnostics(parseCompilerDiagnostics(errTxt, 'java'));
           else applyDiagnostics([]);
-          setStatus((res.ok ? '✓ Exited 0 · ' : '✕ Error · ') + res.ms + 'ms', res.ok ? 'ok' : 'err');
+          setStatus((res.ok ? (autoMode ? '✓ Live · ' : '✓ Exited 0 · ') : '✕ Error · ') + res.ms + 'ms', res.ok ? 'ok' : 'err');
         }
       } catch (err) {
-        hideLoader();
-        appendOutput(String(err && err.message ? err.message : err), 'err');
-        if (activeLang === 'java') {
-          appendOutput('Tip: Java compilation uses public OpenJDK endpoints (Codapi/Wandbox). If blocked by network/CORS, click "⚙️ API" above to set your own Spring Boot / Judge0 endpoint.', 'sys');
+        if (isStale()) return;
+        if (!autoMode) {
+          hideLoader();
+          appendOutput(String(err && err.message ? err.message : err), 'err');
+          if (lang === 'java') {
+            appendOutput('Tip: Java compilation uses public OpenJDK endpoints (Codapi/Wandbox). If blocked by network/CORS, click "⚙️ API" above to set your own Spring Boot / Judge0 endpoint.', 'sys');
+          }
+        } else {
+          applyDiagnostics([]);
         }
         setStatus('✕ Execution Failed', 'err');
       } finally {
-        runBtn.disabled = false;
-        runBtn.innerHTML = '<span>▶</span> Run Code';
+        if (!autoMode) {
+          runBtn.disabled = false;
+          runBtn.innerHTML = '<span>▶</span> Run Code';
+        }
       }
     }
 
@@ -5734,13 +5733,25 @@ __out
       btn.addEventListener('click', () => openCompiler(btn.dataset.lang || 'python'));
     });
 
-    runBtn.addEventListener('click', execute);
+    runBtn.addEventListener('click', () => execute(false));
     autoBtn.addEventListener('click', () => {
       autoCompile = !autoCompile;
+      compileSeq++;
+      clearTimeout(lintTimer);
+      clearTimeout(compileTimer);
       autoBtn.classList.toggle('active', autoCompile);
       autoBtn.setAttribute('aria-pressed', String(autoCompile));
-      autoBtn.textContent = autoCompile ? '⚡ Auto-Compile: ON' : '⚡ Auto-Compile: OFF';
-      if (autoCompile) scheduleLiveDiagnostics();
+      autoBtn.textContent = autoCompile ? '⚡ Auto-Compile: ON' : '○ Auto-Compile: OFF';
+      if (autoCompile) {
+        if (window.showToast) window.showToast('Auto-Compile ON — live output & diagnostics enabled', '⚡');
+        runBackgroundCompileCheck();
+      } else {
+        errorLines.clear();
+        updateGutter();
+        problemsEl.innerHTML = '<span class="comp-prob-mute">○ Auto-Compile OFF · Manual Run Mode (click ▶ Run Code)</span>';
+        setStatus('● Manual Mode', '');
+        if (window.showToast) window.showToast('Auto-Compile OFF — manual Run mode', '○');
+      }
     });
     formatBtn.addEventListener('click', () => {
       codeEl.value = formatCode(codeEl.value, activeLang);

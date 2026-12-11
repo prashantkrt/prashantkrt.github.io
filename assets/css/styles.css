@@ -2384,10 +2384,19 @@ html[data-theme="pro-dark"] .comp-code-stage {
   text-underline-offset: 3px;
 }
 
+.comp-auto-btn {
+  opacity: 0.72;
+  color: var(--muted);
+}
 .comp-auto-btn.active {
-  border-color: rgba(var(--green-rgb), 0.5);
-  background: rgba(var(--green-rgb), 0.12);
+  opacity: 1;
+  border-color: rgba(var(--green-rgb), 0.55);
+  background: rgba(var(--green-rgb), 0.14);
   color: var(--green);
+  box-shadow: 0 0 12px rgba(var(--green-rgb), 0.18);
+}
+.comp-prob-mute {
+  color: var(--muted);
 }
 
 .comp-problems {
