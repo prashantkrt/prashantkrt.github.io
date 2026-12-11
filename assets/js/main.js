@@ -3997,72 +3997,70 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
   const LANGS = {
     python: {
       label: 'Python 3',
-      badge: 'Python 3.12 · WebAssembly (Pyodide)',
+      badge: 'CPython 3.15.2 (Latest)',
       ext: 'main.py',
       indent: 4,
-      presets: [
-        {
-          name: 'Starter',
-          stdin: '',
-          code: `# Real CPython 3 running directly in your browser\ndef fib(n):\n    a, b = 0, 1\n    seq = []\n    for _ in range(n):\n        seq.append(a)\n        a, b = b, a + b\n    return seq\n\nnums = fib(10)\nprint("Fibonacci(10):", nums)\nprint("Sum of squares:", sum(x * x for x in nums))\n`
-        },
-        {
-          name: 'Pipeline',
-          stdin: '',
-          code: `from collections import Counter\n\nevents = ["order.created", "payment.ok", "order.created", "shipped", "payment.ok", "order.created"]\ncounts = Counter(events)\n\nfor event, total in counts.most_common():\n    print(f"{event:<16} -> {total}x")\n`
-        },
-        {
-          name: 'Stdin Input',
-          stdin: 'Prashant\n21',
-          code: `name = input("Name: ")\nver = int(input("Java Version: "))\nprint(f"Hello {name}! Running pipeline with Java {ver} + Python.")\n`
-        }
-      ]
+      defaultVersion: '3.15',
+      versions: [
+        { id: '3.15', label: 'Python 3.15 (Latest)', badge: 'CPython 3.15.2 · Latest', wandbox: 'cpython-3.15.2' },
+        { id: '3.14', label: 'Python 3.14', badge: 'CPython 3.14.10 · Cloud', wandbox: 'cpython-3.14.10' },
+        { id: '3.13', label: 'Python 3.13', badge: 'CPython 3.13.18 · Cloud', wandbox: 'cpython-3.13.18' },
+        { id: '3.12', label: 'Python 3.12 (WASM)', badge: 'Python 3.12 · Browser WebAssembly', wasm: true }
+      ],
+      stdin: '',
+      code: `print("Hello, World!")
+
+
+def greet(name):
+    return f"Welcome to Python 3, {name}!"
+
+
+print(greet("Developer"))
+`
     },
     javascript: {
       label: 'JavaScript',
-      badge: 'ES2024 · Isolated Web Worker Sandbox',
+      badge: 'ES2025 Latest · Browser Engine',
       ext: 'index.js',
       indent: 2,
-      presets: [
-        {
-          name: 'Starter',
-          stdin: '',
-          code: `// Runs in an isolated browser Web Worker sandbox\nconst services = [\n  { name: "auth-svc", latencyMs: 12, healthy: true },\n  { name: "order-svc", latencyMs: 28, healthy: true },\n  { name: "kafka-bridge", latencyMs: 9, healthy: true }\n];\n\nconst avg = services.reduce((sum, s) => sum + s.latencyMs, 0) / services.length;\nconsole.log("Active services:", services.map(s => s.name).join(", "));\nconsole.log("Average latency:", avg.toFixed(1) + " ms");\n`
-        },
-        {
-          name: 'Algorithms',
-          stdin: '',
-          code: `function twoSum(nums, target) {\n  const seen = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const need = target - nums[i];\n    if (seen.has(need)) return [seen.get(need), i];\n    seen.set(nums[i], i);\n  }\n  return [];\n}\n\nconsole.log("twoSum([2, 7, 11, 15], 9) =", twoSum([2, 7, 11, 15], 9));\n`
-        },
-        {
-          name: 'Stdin Reader',
-          stdin: 'Kafka\nKubernetes',
-          code: `const first = input();\nconst second = input();\nconsole.log(\`Stack loaded: \${first} + \${second}\`);\n`
-        }
-      ]
+      defaultVersion: 'es2025',
+      versions: [
+        { id: 'es2025', label: 'ES2025 (Latest)', badge: 'ES2025 Latest · Browser Engine', worker: true },
+        { id: 'node20', label: 'Node.js 20 LTS', badge: 'Node.js v20.17.0 · Runtime', wandbox: 'nodejs-20.17.0' },
+        { id: 'node18', label: 'Node.js 18 LTS', badge: 'Node.js v18.20.4 · Runtime', wandbox: 'nodejs-18.20.4' }
+      ],
+      stdin: '',
+      code: `console.log("Hello, World!");
+
+function greet(name) {
+  return \`Welcome to JavaScript, \${name}!\`;
+}
+
+console.log(greet("Developer"));
+`
     },
     java: {
-      label: 'Java 21',
-      badge: 'OpenJDK Cloud Compiler (javac + java)',
+      label: 'Java',
+      badge: 'OpenJDK 25.0.1 (Latest)',
       ext: 'Main.java',
       indent: 4,
-      presets: [
-        {
-          name: 'Starter',
-          stdin: '',
-          code: `import java.util.*;\nimport java.util.stream.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> stack = List.of("Java 21", "Spring Boot 3", "Kafka", "Kubernetes");\n        System.out.println("Backend Stack Ready:");\n        stack.stream()\n             .map(s -> " -> " + s.toUpperCase())\n             .forEach(System.out::println);\n    }\n}\n`
-        },
-        {
-          name: 'Algorithms',
-          stdin: '',
-          code: `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        int[] nums = {4, 1, 7, 3, 9, 2};\n        Arrays.sort(nums);\n        System.out.println("Sorted array: " + Arrays.toString(nums));\n        int sum = Arrays.stream(nums).sum();\n        System.out.println("Total sum: " + sum);\n    }\n}\n`
-        },
-        {
-          name: 'Stdin Scanner',
-          stdin: 'Prashant\n5',
-          code: `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String name = sc.hasNextLine() ? sc.nextLine() : "World";\n        int count = sc.hasNextInt() ? sc.nextInt() : 3;\n        for (int i = 1; i <= count; i++) {\n            System.out.println("[" + i + "] Hello, " + name + "!");\n        }\n    }\n}\n`
-        }
-      ]
+      defaultVersion: '25',
+      versions: [
+        { id: '25', label: 'Java 25 (Latest)', badge: 'OpenJDK 25.0.1 · Latest' },
+        { id: '21', label: 'Java 21 (LTS)', badge: 'OpenJDK 21 LTS · javac --release 21' },
+        { id: '17', label: 'Java 17 (LTS)', badge: 'OpenJDK 17 LTS · javac --release 17' },
+        { id: '11', label: 'Java 11 (LTS)', badge: 'OpenJDK 11 LTS · javac --release 11' },
+        { id: '8', label: 'Java 8 (LTS)', badge: 'OpenJDK 8 LTS · javac --release 8' }
+      ],
+      stdin: '',
+      code: `import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello, World!");
+    }
+}
+`
     }
   };
 
@@ -4202,8 +4200,21 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
     return 'openjdk-jdk-22+36';
   }
 
-  async function runJavaRemote(code, stdin, customUrl) {
+  async function runWandbox(compiler, code, stdin, compilerOptionRaw) {
+    const payload = { compiler, code, stdin: stdin || '' };
+    if (compilerOptionRaw) payload['compiler-option-raw'] = compilerOptionRaw;
+    const res = await fetch('https://wandbox.org/api/compile.json', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('Remote runtime HTTP ' + res.status);
+    return res.json();
+  }
+
+  async function runJavaRemote(code, stdin, customUrl, javaVer) {
     const start = performance.now();
+    const ver = String(javaVer || '25');
     const classMatch = code.match(/public\s+class\s+([A-Za-z_]\w*)/);
     const fileName = (classMatch ? classMatch[1] : 'Main') + '.java';
 
@@ -4212,7 +4223,7 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
       const res = await fetch(customUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ language: 'java', sandbox: 'java', command: 'run', code, files: { [fileName]: code }, stdin: stdin || '' })
+        body: JSON.stringify({ language: 'java', version: ver, sandbox: 'java', command: 'run', code, files: { [fileName]: code }, stdin: stdin || '' })
       });
       if (!res.ok) throw new Error('Custom API HTTP ' + res.status);
       const data = await res.json();
@@ -4223,34 +4234,44 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
       return { ok: data.ok !== false && !data.stderr && !data.compile_output, ms: Math.round(performance.now() - start), logs };
     }
 
-    // Tier 1: Codapi OpenJDK sandbox
-    try {
-      const data = await runCodapi('java', { [fileName]: code }, stdin);
+    const runViaWandbox = async () => {
+      const compiler = ver === '25' ? await getWandboxJavaCompiler() : 'openjdk-jdk-21+35';
+      const wandboxCode = code.replace(/\bpublic\s+class\s+/g, 'class ');
+      const relOpt = ver === '8'
+        ? '--release\n8\n-Xlint:-options'
+        : ['11', '17', '21'].includes(ver)
+          ? '--release\n' + ver
+          : '';
+      const data = await runWandbox(compiler, wandboxCode, stdin, relOpt);
+      const ok = data.status === '0';
       const logs = [];
-      if (data.stdout) logs.push({ kind: 'out', text: data.stdout });
-      if (data.stderr) logs.push({ kind: 'err', text: data.stderr });
-      return { ok: Boolean(data.ok) && !data.stderr, ms: data.duration || Math.round(performance.now() - start), logs };
-    } catch (_) {
-      // Tier 2: Wandbox OpenJDK fallback
-      const compiler = await getWandboxJavaCompiler();
-      const wandboxCode = code.replace(/public\s+class\s+/g, 'class ');
-      const res = await fetch('https://wandbox.org/api/compile.json', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ compiler, code: wandboxCode, stdin: stdin || '' })
-      });
-      if (!res.ok) throw new Error('Java remote compiler unavailable (HTTP ' + res.status + ')');
-      const data = await res.json();
-      const logs = [];
-      if (data.compiler_message) logs.push({ kind: 'err', text: data.compiler_message });
+      if (data.compiler_message && !ok) logs.push({ kind: 'err', text: data.compiler_message });
       if (data.program_output) logs.push({ kind: 'out', text: data.program_output });
       if (data.program_error) logs.push({ kind: 'err', text: data.program_error });
-      return {
-        ok: data.status === '0' && !data.compiler_message,
-        ms: Math.round(performance.now() - start),
-        logs
-      };
+      return { ok, ms: Math.round(performance.now() - start), logs };
+    };
+
+    // Java 8 / 11 / 17 / 21 use exact --release targets on OpenJDK 21 (with Codapi fallback)
+    if (ver !== '25') {
+      try {
+        return await runViaWandbox();
+      } catch (_) {}
     }
+
+    // Java 25 (Latest · 25.0.1) runs directly on Codapi OpenJDK 25 (with Wandbox fallback)
+    try {
+      const data = await runCodapi('java', { '': code }, stdin);
+      const errText = data.stderr || '';
+      const runnerMismatch = !data.ok && /(ClassNotFoundException:\s*main\.java|file not found:\s*main\.java)/i.test(errText);
+      if (!runnerMismatch) {
+        const logs = [];
+        if (data.stdout) logs.push({ kind: 'out', text: data.stdout });
+        if (data.stderr) logs.push({ kind: 'err', text: data.stderr });
+        return { ok: Boolean(data.ok) && !data.stderr, ms: data.duration || Math.round(performance.now() - start), logs };
+      }
+    } catch (_) {}
+
+    return runViaWandbox();
   }
 
   function initLiveCompiler() {
@@ -4276,24 +4297,37 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
           </div>
           <div class="comp-controls">
             <button class="comp-run-btn" id="compRunBtn" type="button" title="Run Code (Ctrl/Cmd + Enter)"><span>▶</span> Run Code</button>
+            <button class="comp-tool-btn comp-auto-btn active" id="compAutoBtn" type="button" title="Continuously check & highlight compile errors while typing" aria-pressed="true">⚡ Auto-Compile: ON</button>
+            <button class="comp-tool-btn" id="compFormatBtn" type="button" title="Format & align code (Shift+Alt+F)">✨ Format</button>
             <button class="comp-tool-btn" id="compResetBtn" type="button" title="Reset starter template">↻ Reset</button>
             <button class="comp-tool-btn" id="compCopyBtn" type="button" title="Copy editor code">📋 Copy</button>
             <button class="comp-close-btn" id="compCloseBtn" type="button" aria-label="Close compiler">&times;</button>
           </div>
         </div>
         <div class="comp-subbar">
-          <div class="comp-presets" id="compPresets"></div>
-          <span class="comp-engine-pill" id="compEngineBadge">Python 3.12 · WebAssembly</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="comp-file-pill" id="compFileBadge">main.py</span>
+            <select class="comp-ver-select" id="compVersionSelect" aria-label="Language version" title="Select runtime / compiler version"></select>
+            <span class="comp-hint-pill" id="compHintBadge">Snippets: pr · pf · def · fori · ifmain (+ Tab)</span>
+          </div>
+          <span class="comp-engine-pill" id="compEngineBadge">CPython 3.15.2 · Latest</span>
         </div>
         <div class="comp-workspace">
           <div class="comp-editor-pane">
             <div class="comp-editor-wrap">
               <div class="comp-gutter" id="compGutter" aria-hidden="true">01</div>
-              <textarea class="comp-textarea" id="compCode" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Code editor"></textarea>
+              <div class="comp-code-stage" id="compStage">
+                <pre class="comp-highlight" id="compHighlight" aria-hidden="true"></pre>
+                <textarea class="comp-textarea" id="compCode" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Code editor"></textarea>
+                <div class="comp-suggest" id="compSuggest" role="listbox" aria-label="Code completions" hidden></div>
+              </div>
+            </div>
+            <div class="comp-problems" id="compProblems" aria-live="polite">
+              <span class="comp-prob-ok">✓ No compile errors detected</span>
             </div>
             <div class="comp-statusbar">
               <span id="compCursorPos">Ln 1, Col 1 · main.py</span>
-              <span>Shortcut: Ctrl/Cmd + Enter to Run · Tab to indent</span>
+              <span>Ctrl+Enter Run · Shift+Enter New Line · Ctrl+/ Comment · Shift+Alt+F Format</span>
             </div>
           </div>
           <div class="comp-io-pane">
@@ -4321,31 +4355,49 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
     `;
     document.body.appendChild(modal);
 
+    const stageEl = modal.querySelector('#compStage');
     const codeEl = modal.querySelector('#compCode');
+    const highlightEl = modal.querySelector('#compHighlight');
+    const suggestEl = modal.querySelector('#compSuggest');
     const gutterEl = modal.querySelector('#compGutter');
     const cursorEl = modal.querySelector('#compCursorPos');
     const stdinEl = modal.querySelector('#compStdin');
     const outEl = modal.querySelector('#compOutput');
     const statusEl = modal.querySelector('#compStatus');
     const runBtn = modal.querySelector('#compRunBtn');
+    const autoBtn = modal.querySelector('#compAutoBtn');
+    const formatBtn = modal.querySelector('#compFormatBtn');
+    const problemsEl = modal.querySelector('#compProblems');
     const resetBtn = modal.querySelector('#compResetBtn');
     const copyBtn = modal.querySelector('#compCopyBtn');
     const closeBtn = modal.querySelector('#compCloseBtn');
     const backdrop = modal.querySelector('#compBackdrop');
     const clearBtn = modal.querySelector('#compClearBtn');
-    const presetsEl = modal.querySelector('#compPresets');
+    const fileBadgeEl = modal.querySelector('#compFileBadge');
+    const verSelectEl = modal.querySelector('#compVersionSelect');
+    const hintBadgeEl = modal.querySelector('#compHintBadge');
     const badgeEl = modal.querySelector('#compEngineBadge');
     const langBtns = modal.querySelectorAll('.comp-lang-btn');
     const apiToggle = modal.querySelector('#compApiToggle');
     const customApiEl = modal.querySelector('#compCustomApi');
 
     let activeLang = 'python';
-    const buffers = {
-      python: LANGS.python.presets[0].code,
-      javascript: LANGS.javascript.presets[0].code,
-      java: LANGS.java.presets[0].code
+    let editorReady = false;
+    const versions = {
+      python: LANGS.python.defaultVersion,
+      javascript: LANGS.javascript.defaultVersion,
+      java: LANGS.java.defaultVersion
     };
-    const stdinBuffers = { python: '', javascript: '', java: '' };
+    const buffers = {
+      python: LANGS.python.code,
+      javascript: LANGS.javascript.code,
+      java: LANGS.java.code
+    };
+    const stdinBuffers = {
+      python: LANGS.python.stdin,
+      javascript: LANGS.javascript.stdin,
+      java: LANGS.java.stdin
+    };
 
     try { customApiEl.value = localStorage.getItem('compilerJavaApi') || ''; } catch (_) {}
     customApiEl.addEventListener('input', () => {
@@ -4359,14 +4411,741 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
       return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
+    const KW_CTRL_SETS = {
+      java: new Set(['import','package','return','if','else','for','while','do','switch','case','default','break','continue','try','catch','finally','throw','throws','yield']),
+      javascript: new Set(['import','export','from','as','return','if','else','for','while','do','switch','case','default','break','continue','try','catch','finally','throw','await','yield']),
+      python: new Set(['import','from','as','return','if','elif','else','for','while','break','continue','pass','try','except','finally','raise','with','yield','await'])
+    };
+    const KW_SETS = {
+      java: new Set(['abstract','assert','boolean','byte','char','class','const','double','enum','extends','final','float','implements','instanceof','int','interface','long','native','new','private','protected','public','short','static','strictfp','super','synchronized','this','transient','var','void','volatile','record','sealed','permits']),
+      javascript: new Set(['async','class','const','debugger','delete','extends','function','in','instanceof','let','new','of','static','super','this','typeof','var','void']),
+      python: new Set(['and','assert','async','class','def','del','global','in','is','lambda','nonlocal','not','or'])
+    };
+    const CONST_SETS = {
+      java: new Set(['true','false','null']),
+      javascript: new Set(['true','false','null','undefined','NaN','Infinity','globalThis']),
+      python: new Set(['True','False','None'])
+    };
+    const TYPE_SETS = {
+      java: new Set(['String','System','Object','Integer','Long','Double','Float','Boolean','Character','List','ArrayList','Map','HashMap','Set','HashSet','Arrays','Collections','Scanner','Math','StringBuilder','Optional','Stream','Collectors','Exception','RuntimeException','Thread','Main']),
+      javascript: new Set(['console','Math','JSON','Object','Array','String','Number','Boolean','Map','Set','WeakMap','WeakSet','Promise','Date','RegExp','Error','Intl','Symbol','BigInt','window','document']),
+      python: new Set(['print','len','range','int','str','float','bool','list','dict','set','tuple','sum','min','max','abs','enumerate','zip','sorted','map','filter','input','open','type','isinstance','Exception','ValueError'])
+    };
+
+    const SNIPPETS = {
+      java: [
+        { trigger: 'sout', kind: 'snippet', detail: 'System.out.println()', body: 'System.out.println(|);' },
+        { trigger: 'sysout', kind: 'snippet', detail: 'System.out.println()', body: 'System.out.println(|);' },
+        { trigger: 'serr', kind: 'snippet', detail: 'System.err.println()', body: 'System.err.println(|);' },
+        { trigger: 'souf', kind: 'snippet', detail: 'System.out.printf()', body: 'System.out.printf("|%n");' },
+        { trigger: 'psvm', kind: 'snippet', detail: 'public static void main', body: 'public static void main(String[] args) {\n    |\n}' },
+        { trigger: 'main', kind: 'snippet', detail: 'public static void main', body: 'public static void main(String[] args) {\n    |\n}' },
+        { trigger: 'fori', kind: 'snippet', detail: 'for (int i = 0; ...)', body: 'for (int i = 0; i < |; i++) {\n    \n}' },
+        { trigger: 'iter', kind: 'snippet', detail: 'for (var item : ...)', body: 'for (var item : |) {\n    \n}' },
+        { trigger: 'scanner', kind: 'snippet', detail: 'Scanner(System.in)', body: 'Scanner sc = new Scanner(System.in);|' },
+        { trigger: 'System.out.println', kind: 'method', detail: 'Print line to stdout', body: 'System.out.println(|);' },
+        { trigger: 'System.out.print', kind: 'method', detail: 'Print inline to stdout', body: 'System.out.print(|);' },
+        { trigger: 'Arrays.toString', kind: 'method', detail: 'Format array as string', body: 'Arrays.toString(|)' },
+        { trigger: 'Arrays.sort', kind: 'method', detail: 'Sort array in place', body: 'Arrays.sort(|);' },
+        { trigger: 'StringBuilder', kind: 'class', detail: 'Mutable string buffer', body: 'StringBuilder sb = new StringBuilder(|);' },
+        { trigger: 'ArrayList', kind: 'class', detail: 'Resizable list collection', body: 'List<|> list = new ArrayList<>();' },
+        { trigger: 'HashMap', kind: 'class', detail: 'Key-value hash map', body: 'Map<|, ?> map = new HashMap<>();' }
+      ],
+      python: [
+        { trigger: 'pr', kind: 'snippet', detail: 'print()', body: 'print(|)' },
+        { trigger: 'pf', kind: 'snippet', detail: 'print(f"...")', body: 'print(f"|")' },
+        { trigger: 'def', kind: 'snippet', detail: 'def func():', body: 'def |():\n    pass' },
+        { trigger: 'fori', kind: 'snippet', detail: 'for i in range():', body: 'for i in range(|):\n    ' },
+        { trigger: 'cls', kind: 'snippet', detail: 'class definition', body: 'class |:\n    def __init__(self):\n        pass' },
+        { trigger: 'ifmain', kind: 'snippet', detail: 'if __name__ == "__main__":', body: 'if __name__ == "__main__":\n    |' },
+        { trigger: 'main', kind: 'snippet', detail: 'class Main + main()', body: 'class Main:\n    @staticmethod\n    def main():\n        print(|)\n\n\nif __name__ == "__main__":\n    Main.main()' },
+        { trigger: 'print', kind: 'method', detail: 'Print to stdout', body: 'print(|)' },
+        { trigger: 'enumerate', kind: 'method', detail: 'Index + value iterator', body: 'enumerate(|)' },
+        { trigger: 'sorted', kind: 'method', detail: 'Return sorted list', body: 'sorted(|)' }
+      ],
+      javascript: [
+        { trigger: 'clg', kind: 'snippet', detail: 'console.log()', body: 'console.log(|);' },
+        { trigger: 'log', kind: 'snippet', detail: 'console.log()', body: 'console.log(|);' },
+        { trigger: 'cerr', kind: 'snippet', detail: 'console.error()', body: 'console.error(|);' },
+        { trigger: 'ctab', kind: 'snippet', detail: 'console.table()', body: 'console.table(|);' },
+        { trigger: 'fn', kind: 'snippet', detail: 'function name() {}', body: 'function |() {\n  \n}' },
+        { trigger: 'afn', kind: 'snippet', detail: 'const fn = () => {}', body: 'const | = () => {\n  \n};' },
+        { trigger: 'fori', kind: 'snippet', detail: 'for (let i = 0; ...)', body: 'for (let i = 0; i < |; i++) {\n  \n}' },
+        { trigger: 'forof', kind: 'snippet', detail: 'for (const item of ...)', body: 'for (const item of |) {\n  \n}' },
+        { trigger: 'console.log', kind: 'method', detail: 'Log output to console', body: 'console.log(|);' },
+        { trigger: 'JSON.stringify', kind: 'method', detail: 'Serialize to JSON', body: 'JSON.stringify(|)' }
+      ]
+    };
+    const HINT_TEXT = {
+      java: 'Snippets: sout · sysout · psvm · fori (+ Tab)',
+      javascript: 'Snippets: clg · log · afn · fori (+ Tab)',
+      python: 'Snippets: pr · pf · def · fori · ifmain (+ Tab)'
+    };
+
+    let suggestItems = [];
+    let suggestIdx = 0;
+    let suggestStart = 0;
+
+    function measureCharWidth() {
+      const canvas = measureCharWidth._c || (measureCharWidth._c = document.createElement('canvas'));
+      const ctx = canvas.getContext('2d');
+      const cs = getComputedStyle(codeEl);
+      ctx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      return ctx.measureText('M').width || 7.5;
+    }
+
+    function hideSuggest() {
+      suggestItems = [];
+      suggestEl.hidden = true;
+      suggestEl.innerHTML = '';
+    }
+
+    function applySnippetItem(item, startPos, endPos) {
+      const text = codeEl.value;
+      const lineStart = text.lastIndexOf('\n', startPos - 1) + 1;
+      const lineIndent = (text.slice(lineStart, startPos).match(/^\s+/) || [''])[0];
+      const expanded = item.body.replace(/\n/g, '\n' + lineIndent);
+      const caretOffset = expanded.indexOf('|');
+      const cleanBody = expanded.replace('|', '');
+      codeEl.value = text.slice(0, startPos) + cleanBody + text.slice(endPos);
+      const nextPos = startPos + (caretOffset === -1 ? cleanBody.length : caretOffset);
+      codeEl.selectionStart = codeEl.selectionEnd = nextPos;
+      buffers[activeLang] = codeEl.value;
+      hideSuggest();
+      updateGutter();
+    }
+
+    function renderSuggestMenu(forceOpen) {
+      const pos = codeEl.selectionStart || 0;
+      if (pos !== codeEl.selectionEnd) { hideSuggest(); return; }
+      const before = codeEl.value.slice(0, pos);
+      const match = before.match(/([A-Za-z_][A-Za-z0-9_.]*)$/);
+      if (!match && !forceOpen) { hideSuggest(); return; }
+      const prefix = match ? match[1] : '';
+      if (!forceOpen && prefix.length < 2 && !prefix.includes('.')) { hideSuggest(); return; }
+      const lower = prefix.toLowerCase();
+      const pool = SNIPPETS[activeLang] || [];
+      const matches = prefix
+        ? pool.filter((s) => s.trigger.toLowerCase().startsWith(lower) && s.trigger !== prefix)
+        : pool.slice(0, 7);
+      if (!matches.length) { hideSuggest(); return; }
+
+      suggestItems = matches.slice(0, 7);
+      suggestIdx = 0;
+      suggestStart = pos - prefix.length;
+
+      suggestEl.innerHTML = suggestItems.map((it, idx) => (
+        '<button type="button" class="comp-suggest-item' + (idx === 0 ? ' active' : '') + '" data-idx="' + idx + '">' +
+          '<span class="comp-sug-kind ' + it.kind + '">' + (it.kind === 'snippet' ? '⚡' : it.kind === 'class' ? 'C' : 'ƒ') + '</span>' +
+          '<span class="comp-sug-label">' + esc(it.trigger) + '</span>' +
+          '<span class="comp-sug-detail">' + esc(it.detail) + '</span>' +
+        '</button>'
+      )).join('');
+
+      const lines = before.split('\n');
+      const ln = lines.length - 1;
+      const col = lines[ln].length;
+      const lineH = parseFloat(getComputedStyle(codeEl).lineHeight) || 20.6;
+      const chW = measureCharWidth();
+      const left = Math.min(Math.max(12, 16 + col * chW - codeEl.scrollLeft), Math.max(12, stageEl.clientWidth - 290));
+      const top = Math.min(Math.max(12, 14 + (ln + 1) * lineH - codeEl.scrollTop + 4), Math.max(12, stageEl.clientHeight - 180));
+      suggestEl.style.left = left + 'px';
+      suggestEl.style.top = top + 'px';
+      suggestEl.hidden = false;
+    }
+
+    function tokenizeLines(src, lang) {
+      const ctrlKws = KW_CTRL_SETS[lang] || KW_CTRL_SETS.java;
+      const kws = KW_SETS[lang] || KW_SETS.java;
+      const consts = CONST_SETS[lang] || CONST_SETS.java;
+      const types = TYPE_SETS[lang] || TYPE_SETS.java;
+      const lines = [[]];
+      const brStack = [];
+      let prevSig = '';
+      const pushTok = (cls, text) => {
+        const cur = lines[lines.length - 1];
+        const last = cur[cur.length - 1];
+        if (last && last.cls === cls) last.text += text;
+        else cur.push({ cls, text });
+      };
+      const pushSplit = (cls, text) => {
+        const parts = text.split('\n');
+        parts.forEach((p, idx) => {
+          if (p) pushTok(cls, p);
+          if (idx < parts.length - 1) lines.push([]);
+        });
+      };
+
+      let i = 0;
+      const n = src.length;
+      while (i < n) {
+        const ch = src[i];
+        if (ch === '\n') {
+          lines.push([]);
+          i++;
+          continue;
+        }
+        if (ch === ' ' || ch === '\t' || ch === '\r') {
+          let j = i + 1;
+          while (j < n && (src[j] === ' ' || src[j] === '\t')) j++;
+          pushTok('ws', src.slice(i, j).replace(/\t/g, ' '.repeat(LANGS[lang].indent || 4)));
+          i = j;
+          continue;
+        }
+        if (lang === 'python' && ch === '#') {
+          let j = src.indexOf('\n', i);
+          if (j === -1) j = n;
+          pushTok('tok-cmt', src.slice(i, j));
+          i = j;
+          continue;
+        }
+        if (lang !== 'python' && ch === '/' && src[i + 1] === '/') {
+          let j = src.indexOf('\n', i);
+          if (j === -1) j = n;
+          pushTok('tok-cmt', src.slice(i, j));
+          i = j;
+          continue;
+        }
+        if (lang !== 'python' && ch === '/' && src[i + 1] === '*') {
+          let j = src.indexOf('*/', i + 2);
+          j = j === -1 ? n : j + 2;
+          pushSplit('tok-cmt', src.slice(i, j));
+          i = j;
+          continue;
+        }
+        if (lang === 'python' && (src.slice(i, i + 3) === '"""' || src.slice(i, i + 3) === "'''")) {
+          const q = src.slice(i, i + 3);
+          let j = src.indexOf(q, i + 3);
+          j = j === -1 ? n : j + 3;
+          pushSplit('tok-str', src.slice(i, j));
+          prevSig = 'str';
+          i = j;
+          continue;
+        }
+        if (ch === '"' || ch === "'" || (lang === 'javascript' && ch === '`')) {
+          const q = ch;
+          let j = i + 1;
+          while (j < n) {
+            if (src[j] === '\\') { j += 2; continue; }
+            if (src[j] === '\n' && q !== '`') break;
+            if (src[j] === q) { j++; break; }
+            j++;
+          }
+          pushSplit('tok-str', src.slice(i, j));
+          prevSig = 'str';
+          i = j;
+          continue;
+        }
+        if (ch === '@' && /[A-Za-z_]/.test(src[i + 1] || '')) {
+          let j = i + 2;
+          while (j < n && /[A-Za-z0-9_]/.test(src[j])) j++;
+          pushTok('tok-anno', src.slice(i, j));
+          prevSig = 'anno';
+          i = j;
+          continue;
+        }
+        if (/[0-9]/.test(ch) || (ch === '.' && /[0-9]/.test(src[i + 1] || ''))) {
+          let j = i + 1;
+          while (j < n && /[0-9A-Fa-fxXbBoO_.eElLfF]/.test(src[j])) j++;
+          pushTok('tok-num', src.slice(i, j));
+          prevSig = 'num';
+          i = j;
+          continue;
+        }
+        if (/[A-Za-z_$]/.test(ch)) {
+          let j = i + 1;
+          while (j < n && /[A-Za-z0-9_$]/.test(src[j])) j++;
+          const word = src.slice(i, j);
+          let k = j;
+          while (k < n && (src[k] === ' ' || src[k] === '\t')) k++;
+          const nextCh = src[k] || '';
+          let cls = 'tok-id';
+          if (ctrlKws.has(word)) cls = 'tok-kw-ctrl';
+          else if (kws.has(word)) cls = 'tok-kw';
+          else if (consts.has(word)) cls = 'tok-const';
+          else if (prevSig === 'class') cls = 'tok-type';
+          else if (nextCh === '(' && prevSig !== 'new') cls = 'tok-fn';
+          else if (types.has(word) || (lang === 'java' && /^[A-Z][A-Za-z0-9_]*$/.test(word))) cls = 'tok-type';
+          else if (prevSig === '.') cls = 'tok-prop';
+          pushTok(cls, word);
+          prevSig = word;
+          i = j;
+          continue;
+        }
+        if (ch === '(' || ch === '[' || ch === '{') {
+          const depth = brStack.length % 3;
+          brStack.push(ch);
+          pushTok('tok-br-' + depth, ch);
+          prevSig = ch;
+          i++;
+          continue;
+        }
+        if (ch === ')' || ch === ']' || ch === '}') {
+          if (brStack.length) brStack.pop();
+          const depth = brStack.length % 3;
+          pushTok('tok-br-' + depth, ch);
+          prevSig = ch;
+          i++;
+          continue;
+        }
+        pushTok('tok-op', ch);
+        prevSig = ch;
+        i++;
+      }
+      return lines;
+    }
+
+    function renderLineWithGuides(tokens, indentSize) {
+      if (!tokens.length) return '<span class="tok-empty"> </span>';
+      let html = '';
+      tokens.forEach((tok, idx) => {
+        if (idx === 0 && tok.cls === 'ws') {
+          const step = indentSize || 4;
+          const spaces = tok.text;
+          let pos = 0;
+          while (pos + step <= spaces.length) {
+            html += '<span class="comp-indent">' + ' '.repeat(step) + '</span>';
+            pos += step;
+          }
+          if (pos < spaces.length) html += spaces.slice(pos);
+          return;
+        }
+        if (tok.cls === 'ws') html += tok.text;
+        else html += '<span class="' + tok.cls + '">' + esc(tok.text) + '</span>';
+      });
+      return html;
+    }
+
+    function renderSyntaxHighlight() {
+      const code = codeEl.value.replace(/\r\n/g, '\n');
+      const pos = codeEl.selectionStart || 0;
+      const activeLine = code.slice(0, pos).split('\n').length - 1;
+      const indentSize = LANGS[activeLang].indent || 4;
+      const lines = tokenizeLines(code, activeLang);
+      let html = '';
+      for (let i = 0; i < lines.length; i++) {
+        const cls = 'comp-hl-line' + (i === activeLine ? ' active' : '') + (errorLines.has(i + 1) ? ' err' : '');
+        html += '<div class="' + cls + '">' + renderLineWithGuides(lines[i], indentSize) + '</div>';
+      }
+      highlightEl.innerHTML = html;
+      highlightEl.scrollTop = codeEl.scrollTop;
+      highlightEl.scrollLeft = codeEl.scrollLeft;
+    }
+
+    function formatCode(src, lang) {
+      const normalized = src.replace(/\r\n/g, '\n');
+      const indentUnit = ' '.repeat(LANGS[lang].indent || 4);
+      if (lang === 'python') {
+        const lines = normalized.split('\n').map((l) => l.replace(/\t/g, indentUnit).replace(/\s+$/, ''));
+        const out = [];
+        let blanks = 0;
+        for (const l of lines) {
+          if (!l.trim()) {
+            blanks++;
+            if (blanks <= 2 && out.length) out.push('');
+          } else {
+            blanks = 0;
+            out.push(l);
+          }
+        }
+        while (out.length && !out[out.length - 1]) out.pop();
+        return out.join('\n') + '\n';
+      }
+
+      let expanded = '';
+      let q = '';
+      let paren = 0;
+      let blockCmt = false;
+      let lineCmt = false;
+      for (let i = 0; i < normalized.length; i++) {
+        const c = normalized[i];
+        const nx = normalized[i + 1];
+        if (c === '\n') { lineCmt = false; expanded += '\n'; continue; }
+        if (lineCmt) { expanded += c; continue; }
+        if (blockCmt) {
+          expanded += c;
+          if (c === '*' && nx === '/') { expanded += '/'; blockCmt = false; i++; }
+          continue;
+        }
+        if (q) {
+          expanded += c;
+          if (c === '\\' && i + 1 < normalized.length) { expanded += normalized[++i]; continue; }
+          if (c === q) q = '';
+          continue;
+        }
+        if (c === '/' && nx === '/') { lineCmt = true; expanded += '//'; i++; continue; }
+        if (c === '/' && nx === '*') { blockCmt = true; expanded += '/*'; i++; continue; }
+        if (c === '"' || c === "'" || c === '`') { q = c; expanded += c; continue; }
+        if (c === '(') paren++;
+        else if (c === ')') paren = Math.max(0, paren - 1);
+        if (c === '{') {
+          expanded += '{\n';
+          continue;
+        }
+        if (c === '}' && nx && nx !== '\n' && nx !== ';' && nx !== ',' && nx !== ')') {
+          expanded += '}\n';
+          continue;
+        }
+        if (c === ';' && paren === 0 && nx && nx !== '\n') {
+          expanded += ';\n';
+          continue;
+        }
+        expanded += c;
+      }
+
+      const rawLines = expanded.split('\n');
+      const out = [];
+      let depth = 0;
+      let blanks = 0;
+      let inBlockComment = false;
+
+      for (let raw of rawLines) {
+        let trimmed = raw
+          .trim()
+          .replace(/\)\s*\{/g, ') {')
+          .replace(/\b(if|for|while|switch|catch)\s*\(/g, '$1 (')
+          .replace(/\belse\s*\{/g, 'else {');
+        if (!trimmed) {
+          blanks++;
+          if (blanks <= 1 && out.length) out.push('');
+          continue;
+        }
+        blanks = 0;
+
+        let leadingClose = 0;
+        for (let k = 0; k < trimmed.length && trimmed[k] === '}'; k++) leadingClose++;
+        const lineDepth = Math.max(0, depth - leadingClose);
+        out.push(indentUnit.repeat(lineDepth) + trimmed);
+
+        let quote = '';
+        for (let i = 0; i < trimmed.length; i++) {
+          const c = trimmed[i];
+          const nx = trimmed[i + 1];
+          if (inBlockComment) {
+            if (c === '*' && nx === '/') { inBlockComment = false; i++; }
+            continue;
+          }
+          if (quote) {
+            if (c === '\\') { i++; continue; }
+            if (c === quote) quote = '';
+            continue;
+          }
+          if (c === '/' && nx === '/') break;
+          if (c === '/' && nx === '*') { inBlockComment = true; i++; continue; }
+          if (c === '"' || c === "'" || c === '`') { quote = c; continue; }
+          if (c === '{') depth++;
+          else if (c === '}') depth = Math.max(0, depth - 1);
+        }
+      }
+      while (out.length && !out[out.length - 1]) out.pop();
+      return out.join('\n') + '\n';
+    }
+
+    let errorLines = new Set();
+    let currentDiags = [];
+    let autoCompile = true;
+    let lintTimer = null;
+    let compileTimer = null;
+    let compileSeq = 0;
+    let lastCaretLine = 1;
+
+    function getActiveLineNum() {
+      const pos = codeEl.selectionStart || 0;
+      return codeEl.value.slice(0, pos).split('\n').length;
+    }
+
+    function jumpToLine(lineNum) {
+      const lines = codeEl.value.split('\n');
+      const target = Math.max(1, Math.min(lineNum, lines.length));
+      let pos = 0;
+      for (let i = 0; i < target - 1; i++) pos += lines[i].length + 1;
+      const indent = (lines[target - 1].match(/^\s*/) || [''])[0].length;
+      codeEl.focus();
+      codeEl.selectionStart = codeEl.selectionEnd = pos + indent;
+      const lineH = parseFloat(getComputedStyle(codeEl).lineHeight) || 20.6;
+      codeEl.scrollTop = Math.max(0, (target - 3) * lineH);
+      updateCursor();
+    }
+
+    function applyDiagnostics(diags, checkingMsg) {
+      currentDiags = diags || [];
+      errorLines = new Set(currentDiags.filter((d) => d.line > 0).map((d) => d.line));
+      const lineDivs = highlightEl.querySelectorAll('.comp-hl-line');
+      lineDivs.forEach((el, idx) => el.classList.toggle('err', errorLines.has(idx + 1)));
+      const gLines = gutterEl.querySelectorAll('.comp-g-ln');
+      gLines.forEach((el, idx) => el.classList.toggle('err', errorLines.has(idx + 1)));
+
+      if (checkingMsg) {
+        problemsEl.innerHTML = '<span class="comp-prob-busy"><span class="comp-spinner"></span> ' + esc(checkingMsg) + '</span>';
+        return;
+      }
+      if (!currentDiags.length) {
+        problemsEl.innerHTML = '<span class="comp-prob-ok">✓ 0 compile errors · Ready</span>';
+        return;
+      }
+      problemsEl.innerHTML = currentDiags.slice(0, 3).map((d) => (
+        '<button type="button" class="comp-prob-err" data-line="' + d.line + '" title="Jump to line ' + d.line + '">' +
+          '<span>✕ ' + (d.line ? 'Ln ' + d.line + ': ' : '') + esc(d.message) + '</span>' +
+        '</button>'
+      )).join('');
+    }
+
+    problemsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.comp-prob-err');
+      if (btn && Number(btn.dataset.line)) jumpToLine(Number(btn.dataset.line));
+    });
+
+    function parseCompilerDiagnostics(rawText, lang) {
+      const diags = [];
+      const seen = new Set();
+      const add = (line, message) => {
+        const clean = String(message || '').trim();
+        if (!clean) return;
+        const key = line + ':' + clean;
+        if (seen.has(key)) return;
+        seen.add(key);
+        diags.push({ line: line || 1, message: clean });
+      };
+      const lines = String(rawText || '').split('\n');
+      if (lang === 'java') {
+        for (const l of lines) {
+          const m = l.match(/(?:^|\s)[\w./-]+\.java:(\d+):\s*(?:error:\s*)?(.+)$/);
+          if (m) add(Number(m[1]), m[2]);
+        }
+      } else if (lang === 'python') {
+        for (let i = 0; i < lines.length; i++) {
+          const m = lines[i].match(/File\s+"[^"]+",\s+line\s+(\d+)/);
+          if (m) {
+            let msg = '';
+            for (let k = lines.length - 1; k > i; k--) {
+              if (/(Error|Exception):/.test(lines[k])) { msg = lines[k].trim(); break; }
+            }
+            add(Number(m[1]), msg || 'Python error');
+          }
+        }
+      } else if (lang === 'javascript') {
+        for (const l of lines) {
+          const m = l.match(/<anonymous>:(\d+):(\d+)/) || l.match(/[\w./-]+\.js:(\d+)/) || l.match(/Line\s+(\d+)/i);
+          if (m) add(Number(m[1]), lines.find((x) => /Error:/.test(x)) || lines[0] || 'SyntaxError');
+        }
+      }
+      if (!diags.length && rawText && /error|exception/i.test(rawText)) {
+        add(0, lines.find((l) => l.trim()) || rawText);
+      }
+      return diags;
+    }
+
+    function analyzeCodeLocal(src, lang, skipLine) {
+      const diags = [];
+      const brStack = [];
+      const matching = { '(': ')', '[': ']', '{': '}' };
+      const closing = { ')': '(', ']': '[', '}': '{' };
+      const n = src.length;
+      let line = 1;
+      let i = 0;
+
+      while (i < n) {
+        const ch = src[i];
+        if (ch === '\n') { line++; i++; continue; }
+        if (lang === 'python' && ch === '#') {
+          const nl = src.indexOf('\n', i);
+          i = nl === -1 ? n : nl;
+          continue;
+        }
+        if (lang !== 'python' && ch === '/' && src[i + 1] === '/') {
+          const nl = src.indexOf('\n', i);
+          i = nl === -1 ? n : nl;
+          continue;
+        }
+        if (lang !== 'python' && ch === '/' && src[i + 1] === '*') {
+          const end = src.indexOf('*/', i + 2);
+          if (end === -1) {
+            diags.push({ line, message: "Unclosed block comment '/*'" });
+            break;
+          }
+          line += (src.slice(i, end + 2).match(/\n/g) || []).length;
+          i = end + 2;
+          continue;
+        }
+        if (lang === 'python' && (src.slice(i, i + 3) === '"""' || src.slice(i, i + 3) === "'''")) {
+          const q = src.slice(i, i + 3);
+          const end = src.indexOf(q, i + 3);
+          if (end === -1) {
+            diags.push({ line, message: 'Unclosed multiline string literal' });
+            break;
+          }
+          line += (src.slice(i, end + 3).match(/\n/g) || []).length;
+          i = end + 3;
+          continue;
+        }
+        if (ch === '"' || ch === "'" || (lang === 'javascript' && ch === '`')) {
+          const q = ch;
+          const startLine = line;
+          let j = i + 1;
+          let closed = false;
+          while (j < n) {
+            if (src[j] === '\\') { j += 2; continue; }
+            if (src[j] === '\n') {
+              if (q !== '`') break;
+              line++;
+            }
+            if (src[j] === q) { closed = true; j++; break; }
+            j++;
+          }
+          if (!closed) {
+            diags.push({ line: startLine, message: 'Unclosed string literal ' + q + '...' + q });
+            if (q === '`') break;
+          }
+          i = j;
+          continue;
+        }
+        if (matching[ch]) {
+          brStack.push({ ch, line });
+        } else if (closing[ch]) {
+          if (!brStack.length || brStack[brStack.length - 1].ch !== closing[ch]) {
+            diags.push({ line, message: "Unexpected '" + ch + "'" });
+          } else {
+            brStack.pop();
+          }
+        }
+        i++;
+      }
+
+      if (brStack.length) {
+        const last = brStack[brStack.length - 1];
+        diags.push({ line: last.line, message: "Unclosed '" + last.ch + "' — missing '" + matching[last.ch] + "'" });
+      }
+
+      const rawLines = src.split('\n');
+      if (lang === 'java' && !diags.length) {
+        for (let idx = 0; idx < rawLines.length; idx++) {
+          if (skipLine && idx + 1 === skipLine) continue;
+          const t = rawLines[idx].replace(/\/\/.*$/, '').trim();
+          if (!t || t.startsWith('/*') || t.startsWith('*') || t.startsWith('@')) continue;
+          if (/^System\.(out|err)$/.test(t) || /\.$/.test(t)) {
+            diags.push({ line: idx + 1, message: "Incomplete expression — expected method call and ';'" });
+            continue;
+          }
+          const nextLine = (rawLines.slice(idx + 1).find((x) => x.replace(/\/\/.*$/, '').trim()) || '').trim();
+          const endsControl = /[;{},:+\-*/.|&=?(]$/.test(t) || /\b(class|interface|enum|else|try|finally)\b/.test(t) || /^\s*(public|private|protected)\s+.*\)\s*$/.test(t) || /^(if|else if|for|while|switch|catch)\s*\(.*\)\s*$/.test(t);
+          const continuesNext = /^[.?):{]/.test(nextLine);
+          if (!endsControl && !continuesNext) {
+            diags.push({ line: idx + 1, message: "Missing ';' at end of statement" });
+          }
+        }
+      } else if (lang === 'python' && !diags.length) {
+        for (let idx = 0; idx < rawLines.length; idx++) {
+          if (skipLine && idx + 1 === skipLine) continue;
+          const raw = rawLines[idx];
+          const t = raw.replace(/#.*$/, '').trim();
+          if (!t) continue;
+          if (/^\t+ +|^ +\t+/.test(raw)) {
+            diags.push({ line: idx + 1, message: 'IndentationError: mixed tabs and spaces' });
+          }
+          if (/^(def|class|if|elif|else|for|while|try|except|finally|with)\b/.test(t) && !t.endsWith(':') && !t.endsWith('\\')) {
+            diags.push({ line: idx + 1, message: "SyntaxError: expected ':'" });
+          }
+          if (/^(if|elif|while)\s+[^=]*[^=!<>]=[^=]/.test(t)) {
+            diags.push({ line: idx + 1, message: "SyntaxError: invalid '=' in condition (use '==')" });
+          }
+        }
+      } else if (lang === 'javascript' && !diags.length && !skipLine) {
+        try {
+          new Function(src);
+        } catch (err) {
+          diags.push({ line: 1, message: err.name + ': ' + err.message });
+        }
+      }
+      return skipLine ? diags.filter((d) => d.line !== skipLine) : diags;
+    }
+
+    async function runBackgroundCompileCheck() {
+      if (!autoCompile || !modal.classList.contains('open')) return;
+      if (!suggestEl.hidden) return;
+      const codeSnapshot = codeEl.value;
+      const langSnapshot = activeLang;
+      if (!codeSnapshot.trim()) { applyDiagnostics([]); return; }
+      const localDiags = analyzeCodeLocal(codeSnapshot, langSnapshot, 0);
+      if (localDiags.length) { applyDiagnostics(localDiags); return; }
+
+      const seq = ++compileSeq;
+      if (langSnapshot === 'python') {
+        if (!window.loadPyodide && !pyodidePromise) return;
+        try {
+          applyDiagnostics([], 'Checking Python AST...');
+          const pyodide = await loadPyodideRuntime();
+          if (seq !== compileSeq || activeLang !== 'python' || codeEl.value !== codeSnapshot) return;
+          pyodide.globals.set('__comp_src', codeSnapshot);
+          const pyRes = pyodide.runPython(`
+import ast, json
+try:
+    ast.parse(__comp_src)
+    __out = json.dumps({"ok": True})
+except SyntaxError as e:
+    __out = json.dumps({"ok": False, "line": e.lineno or 1, "msg": f"SyntaxError: {e.msg}"})
+__out
+`);
+          const parsed = JSON.parse(pyRes);
+          if (!parsed.ok) applyDiagnostics([{ line: parsed.line, message: parsed.msg }]);
+          else applyDiagnostics([]);
+        } catch (_) {
+          applyDiagnostics([]);
+        }
+        return;
+      }
+
+      if (langSnapshot === 'java') {
+        if (/while\s*\(\s*true\s*\)|for\s*\(\s*;\s*;/.test(codeSnapshot)) {
+          applyDiagnostics([]);
+          return;
+        }
+        applyDiagnostics([], 'Compiling ' + LANGS.java.ext + ' (Java ' + versions.java + ')...');
+        try {
+          const res = await runJavaRemote(codeSnapshot, stdinEl.value, customApiEl.value.trim(), versions.java);
+          if (seq !== compileSeq || activeLang !== 'java' || codeEl.value !== codeSnapshot) return;
+          const errLogs = res.logs.filter((l) => l.kind === 'err').map((l) => l.text).join('\n');
+          if (!res.ok || errLogs) {
+            const parsed = parseCompilerDiagnostics(errLogs, 'java');
+            applyDiagnostics(parsed.length ? parsed : [{ line: 1, message: 'Compilation failed' }]);
+          } else {
+            applyDiagnostics([]);
+          }
+        } catch (_) {
+          if (seq === compileSeq) applyDiagnostics([]);
+        }
+      }
+    }
+
+    function scheduleLiveDiagnostics() {
+      clearTimeout(lintTimer);
+      clearTimeout(compileTimer);
+      const code = codeEl.value;
+      const lang = activeLang;
+      const activeLn = getActiveLineNum();
+      lastCaretLine = activeLn;
+      // Only lint already-finished lines while typing; never error the active line mid-word
+      lintTimer = setTimeout(() => {
+        if (codeEl.value !== code || activeLang !== lang) return;
+        const completedDiags = analyzeCodeLocal(code, lang, activeLn);
+        applyDiagnostics(completedDiags);
+        if (autoCompile && !completedDiags.length) {
+          compileTimer = setTimeout(runBackgroundCompileCheck, lang === 'java' ? 1800 : 1200);
+        }
+      }, 200);
+    }
+
     function updateGutter() {
       const count = codeEl.value.split('\n').length;
+      const pos = codeEl.selectionStart || 0;
+      const activeLn = codeEl.value.slice(0, pos).split('\n').length;
       let html = '';
       for (let i = 1; i <= count; i++) {
-        html += (i < 10 ? '0' + i : i) + '\n';
+        const label = i < 10 ? '0' + i : String(i);
+        html += '<div class="comp-g-ln' + (i === activeLn ? ' active' : '') + (errorLines.has(i) ? ' err' : '') + '">' + label + '</div>';
       }
-      gutterEl.textContent = html;
+      gutterEl.innerHTML = html;
       gutterEl.scrollTop = codeEl.scrollTop;
+      renderSyntaxHighlight();
       updateCursor();
     }
 
@@ -4377,6 +5156,14 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
       const ln = lines.length;
       const col = lines[lines.length - 1].length + 1;
       cursorEl.textContent = 'Ln ' + ln + ', Col ' + col + ' · ' + LANGS[activeLang].ext;
+      const lineDivs = highlightEl.querySelectorAll('.comp-hl-line');
+      lineDivs.forEach((el, idx) => el.classList.toggle('active', idx === ln - 1));
+      const gLines = gutterEl.querySelectorAll('.comp-g-ln');
+      gLines.forEach((el, idx) => el.classList.toggle('active', idx === ln - 1));
+      if (ln !== lastCaretLine) {
+        lastCaretLine = ln;
+        scheduleLiveDiagnostics();
+      }
     }
 
     function setStatus(text, kind) {
@@ -4393,37 +5180,52 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
       outEl.scrollTop = outEl.scrollHeight;
     }
 
-    function renderPresets() {
-      const list = LANGS[activeLang].presets;
-      presetsEl.innerHTML = '<span class="comp-preset-label">Samples:</span>' + list.map((p, idx) => (
-        '<button class="comp-preset-btn' + (idx === 0 ? ' active' : '') + '" type="button" data-preset="' + idx + '">' + p.name + '</button>'
-      )).join('');
+    function renderVersions(lang) {
+      const list = LANGS[lang].versions || [];
+      const cur = versions[lang] || LANGS[lang].defaultVersion;
+      verSelectEl.innerHTML = list.map((v) => '<option value="' + esc(v.id) + '">' + esc(v.label) + '</option>').join('');
+      verSelectEl.value = cur;
+      const picked = list.find((v) => v.id === cur) || list[0];
+      if (picked && picked.badge) badgeEl.textContent = picked.badge;
     }
+
+    verSelectEl.addEventListener('change', () => {
+      versions[activeLang] = verSelectEl.value;
+      renderVersions(activeLang);
+      scheduleLiveDiagnostics();
+    });
 
     function switchLanguage(lang) {
       if (!LANGS[lang]) return;
-      buffers[activeLang] = codeEl.value;
-      stdinBuffers[activeLang] = stdinEl.value;
+      if (editorReady) {
+        buffers[activeLang] = codeEl.value;
+        stdinBuffers[activeLang] = stdinEl.value;
+      }
+      editorReady = true;
       activeLang = lang;
       langBtns.forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
+      fileBadgeEl.textContent = LANGS[lang].ext;
+      if (hintBadgeEl) hintBadgeEl.textContent = HINT_TEXT[lang] || '';
       badgeEl.textContent = LANGS[lang].badge;
-      codeEl.value = buffers[lang];
-      stdinEl.value = stdinBuffers[lang];
-      renderPresets();
+      renderVersions(lang);
+      codeEl.value = buffers[lang] != null ? buffers[lang] : LANGS[lang].code;
+      stdinEl.value = stdinBuffers[lang] || '';
+      codeEl.style.tabSize = highlightEl.style.tabSize = String(LANGS[lang].indent || 4);
+      hideSuggest();
+      errorLines.clear();
       updateGutter();
+      scheduleLiveDiagnostics();
+      if (lang === 'python' && versions.python === '3.12' && modal.classList.contains('open') && !pyodidePromise) {
+        loadPyodideRuntime().then(() => { if (activeLang === 'python') scheduleLiveDiagnostics(); }).catch(() => {});
+      }
     }
 
-    presetsEl.addEventListener('click', (e) => {
-      const btn = e.target.closest('.comp-preset-btn');
+    suggestEl.addEventListener('mousedown', (e) => {
+      const btn = e.target.closest('.comp-suggest-item');
       if (!btn) return;
-      const p = LANGS[activeLang].presets[Number(btn.dataset.preset)];
-      if (!p) return;
-      codeEl.value = p.code;
-      stdinEl.value = p.stdin || '';
-      buffers[activeLang] = p.code;
-      stdinBuffers[activeLang] = stdinEl.value;
-      presetsEl.querySelectorAll('.comp-preset-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      updateGutter();
+      e.preventDefault();
+      const it = suggestItems[Number(btn.dataset.idx)];
+      if (it) applySnippetItem(it, suggestStart, codeEl.selectionStart || 0);
     });
 
     langBtns.forEach((b) => b.addEventListener('click', () => switchLanguage(b.dataset.lang)));
@@ -4431,39 +5233,247 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
     codeEl.addEventListener('input', () => {
       buffers[activeLang] = codeEl.value;
       updateGutter();
+      renderSuggestMenu(false);
+      scheduleLiveDiagnostics();
     });
-    codeEl.addEventListener('scroll', () => { gutterEl.scrollTop = codeEl.scrollTop; });
-    codeEl.addEventListener('click', updateCursor);
-    codeEl.addEventListener('keyup', updateCursor);
+    codeEl.addEventListener('scroll', () => {
+      gutterEl.scrollTop = codeEl.scrollTop;
+      highlightEl.scrollTop = codeEl.scrollTop;
+      highlightEl.scrollLeft = codeEl.scrollLeft;
+    });
+    codeEl.addEventListener('blur', () => setTimeout(hideSuggest, 120));
+    codeEl.addEventListener('click', () => { hideSuggest(); updateCursor(); });
+    codeEl.addEventListener('keyup', (e) => {
+      if (!['ArrowUp', 'ArrowDown', 'Enter', 'Tab', 'Escape'].includes(e.key)) updateCursor();
+    });
     codeEl.addEventListener('keydown', (e) => {
+      if (!suggestEl.hidden && suggestItems.length) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          suggestIdx = (suggestIdx + 1) % suggestItems.length;
+          suggestEl.querySelectorAll('.comp-suggest-item').forEach((el, i) => el.classList.toggle('active', i === suggestIdx));
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          suggestIdx = (suggestIdx - 1 + suggestItems.length) % suggestItems.length;
+          suggestEl.querySelectorAll('.comp-suggest-item').forEach((el, i) => el.classList.toggle('active', i === suggestIdx));
+          return;
+        }
+        if (e.key === 'Enter' || e.key === 'Tab') {
+          e.preventDefault();
+          applySnippetItem(suggestItems[suggestIdx], suggestStart, codeEl.selectionStart || 0);
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          hideSuggest();
+          return;
+        }
+      }
+
+      if ((e.metaKey || e.ctrlKey) && e.code === 'Space') {
+        e.preventDefault();
+        renderSuggestMenu(true);
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
         e.preventDefault();
         execute();
         return;
       }
-      if (e.key === 'Tab') {
+      if (e.shiftKey && e.key === 'Enter' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
-        const pad = ' '.repeat(LANGS[activeLang].indent);
+        const text = codeEl.value;
+        const pos = codeEl.selectionStart || 0;
+        const lineEnd = text.indexOf('\n', pos);
+        const targetEnd = lineEnd === -1 ? text.length : lineEnd;
+        const lineStart = text.lastIndexOf('\n', pos - 1) + 1;
+        const lineText = text.slice(lineStart, targetEnd);
+        const baseIndent = (lineText.match(/^\s+/) || [''])[0];
+        const pad = ' '.repeat(LANGS[activeLang].indent || 4);
+        const extra = (activeLang === 'python' ? lineText.trimEnd().endsWith(':') : lineText.trimEnd().endsWith('{')) ? pad : '';
+        const ins = '\n' + baseIndent + extra;
+        codeEl.value = text.slice(0, targetEnd) + ins + text.slice(targetEnd);
+        codeEl.selectionStart = codeEl.selectionEnd = targetEnd + ins.length;
+        buffers[activeLang] = codeEl.value;
+        updateGutter();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === '/') {
+        e.preventDefault();
+        const text = codeEl.value;
+        const s = codeEl.selectionStart || 0;
+        const end = codeEl.selectionEnd || 0;
+        const blockStart = text.lastIndexOf('\n', s - 1) + 1;
+        let blockEnd = text.indexOf('\n', end);
+        if (blockEnd === -1) blockEnd = text.length;
+        const prefix = activeLang === 'python' ? '# ' : '// ';
+        const slice = text.slice(blockStart, blockEnd).split('\n');
+        const allCommented = slice.every((l) => !l.trim() || l.trimStart().startsWith(prefix.trim()));
+        const updated = slice.map((l) => {
+          if (!l.trim()) return l;
+          if (allCommented) return l.replace(prefix, '').replace(prefix.trim(), '');
+          const indent = (l.match(/^\s*/) || [''])[0];
+          return indent + prefix + l.slice(indent.length);
+        }).join('\n');
+        codeEl.value = text.slice(0, blockStart) + updated + text.slice(blockEnd);
+        codeEl.selectionStart = blockStart;
+        codeEl.selectionEnd = blockStart + updated.length;
+        buffers[activeLang] = codeEl.value;
+        updateGutter();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        const text = codeEl.value;
+        const pos = codeEl.selectionStart || 0;
+        const ls = text.lastIndexOf('\n', pos - 1) + 1;
+        const leRaw = text.indexOf('\n', pos);
+        const le = leRaw === -1 ? text.length : leRaw;
+        const line = text.slice(ls, le);
+        codeEl.value = text.slice(0, le) + '\n' + line + text.slice(le);
+        codeEl.selectionStart = codeEl.selectionEnd = pos + line.length + 1;
+        buffers[activeLang] = codeEl.value;
+        updateGutter();
+        return;
+      }
+      if (e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        e.preventDefault();
+        const lines = codeEl.value.split('\n');
+        const pos = codeEl.selectionStart || 0;
+        const ls = codeEl.value.lastIndexOf('\n', pos - 1) + 1;
+        const col = pos - ls;
+        const idx = codeEl.value.slice(0, pos).split('\n').length - 1;
+        const targetIdx = e.key === 'ArrowUp' ? idx - 1 : idx + 1;
+        if (targetIdx < 0 || targetIdx >= lines.length) return;
+        const tmp = lines[idx];
+        lines[idx] = lines[targetIdx];
+        lines[targetIdx] = tmp;
+        codeEl.value = lines.join('\n');
+        let newStart = 0;
+        for (let k = 0; k < targetIdx; k++) newStart += lines[k].length + 1;
+        codeEl.selectionStart = codeEl.selectionEnd = newStart + Math.min(col, lines[targetIdx].length);
+        buffers[activeLang] = codeEl.value;
+        updateGutter();
+        return;
+      }
+      if (e.shiftKey && e.altKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        codeEl.value = formatCode(codeEl.value, activeLang);
+        buffers[activeLang] = codeEl.value;
+        updateGutter();
+        return;
+      }
+      const pairs = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
+      if (pairs[e.key] && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const s = codeEl.selectionStart;
         const end = codeEl.selectionEnd;
+        const nextChar = codeEl.value[end];
+        if ((e.key === '"' || e.key === "'") && nextChar === e.key && s === end) {
+          e.preventDefault();
+          codeEl.selectionStart = codeEl.selectionEnd = s + 1;
+          updateCursor();
+          return;
+        }
+        e.preventDefault();
+        const selected = codeEl.value.slice(s, end);
+        const close = pairs[e.key];
+        codeEl.value = codeEl.value.slice(0, s) + e.key + selected + close + codeEl.value.slice(end);
+        codeEl.selectionStart = s + 1;
+        codeEl.selectionEnd = end + 1;
+        buffers[activeLang] = codeEl.value;
+        updateGutter();
+        return;
+      }
+      if ((e.key === ')' || e.key === ']' || e.key === '}') && codeEl.selectionStart === codeEl.selectionEnd && codeEl.value[codeEl.selectionStart] === e.key) {
+        e.preventDefault();
+        codeEl.selectionStart = codeEl.selectionEnd = codeEl.selectionStart + 1;
+        updateCursor();
+        return;
+      }
+      if (e.key === 'Backspace' && codeEl.selectionStart === codeEl.selectionEnd && codeEl.selectionStart > 0) {
+        const s = codeEl.selectionStart;
+        const prev = codeEl.value[s - 1];
+        const next = codeEl.value[s];
+        if (pairs[prev] && pairs[prev] === next) {
+          e.preventDefault();
+          codeEl.value = codeEl.value.slice(0, s - 1) + codeEl.value.slice(s + 1);
+          codeEl.selectionStart = codeEl.selectionEnd = s - 1;
+          buffers[activeLang] = codeEl.value;
+          updateGutter();
+          return;
+        }
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const s = codeEl.selectionStart;
+        const end = codeEl.selectionEnd;
+        if (s === end) {
+          const beforeWord = codeEl.value.slice(0, s).match(/([A-Za-z_][A-Za-z0-9_]*)$/);
+          if (beforeWord) {
+            const trig = beforeWord[1].toLowerCase();
+            const hit = (SNIPPETS[activeLang] || []).find((it) => it.kind === 'snippet' && it.trigger.toLowerCase() === trig);
+            if (hit) {
+              applySnippetItem(hit, s - beforeWord[1].length, s);
+              return;
+            }
+          }
+        }
+        const pad = ' '.repeat(LANGS[activeLang].indent);
         codeEl.value = codeEl.value.slice(0, s) + pad + codeEl.value.slice(end);
         codeEl.selectionStart = codeEl.selectionEnd = s + pad.length;
+        buffers[activeLang] = codeEl.value;
         updateGutter();
         return;
       }
       if (e.key === 'Enter') {
         const s = codeEl.selectionStart;
+        const end = codeEl.selectionEnd;
         const lineStart = codeEl.value.lastIndexOf('\n', s - 1) + 1;
-        const indentMatch = codeEl.value.slice(lineStart, s).match(/^\s+/);
-        if (indentMatch) {
+        const beforeCaret = codeEl.value.slice(lineStart, s);
+        const baseIndent = (beforeCaret.match(/^\s+/) || [''])[0];
+        const pad = ' '.repeat(LANGS[activeLang].indent);
+        const prevTrim = beforeCaret.trimEnd();
+        const openBlock = activeLang === 'python' ? prevTrim.endsWith(':') : prevTrim.endsWith('{');
+        const nextChar = codeEl.value[end];
+
+        if (activeLang !== 'python' && prevTrim.endsWith('{') && nextChar === '}') {
           e.preventDefault();
-          const ins = '\n' + indentMatch[0];
-          codeEl.value = codeEl.value.slice(0, s) + ins + codeEl.value.slice(codeEl.selectionEnd);
+          const ins = '\n' + baseIndent + pad + '\n' + baseIndent;
+          codeEl.value = codeEl.value.slice(0, s) + ins + codeEl.value.slice(end);
+          codeEl.selectionStart = codeEl.selectionEnd = s + 1 + baseIndent.length + pad.length;
+          buffers[activeLang] = codeEl.value;
+          updateGutter();
+          return;
+        }
+        if (baseIndent || openBlock) {
+          e.preventDefault();
+          const ins = '\n' + baseIndent + (openBlock ? pad : '');
+          codeEl.value = codeEl.value.slice(0, s) + ins + codeEl.value.slice(end);
           codeEl.selectionStart = codeEl.selectionEnd = s + ins.length;
+          buffers[activeLang] = codeEl.value;
           updateGutter();
         }
       }
     });
+
+    function showLoader(message) {
+      let loader = outEl.querySelector('#compLoader');
+      if (!loader) {
+        loader = document.createElement('div');
+        loader.id = 'compLoader';
+        loader.className = 'comp-loading';
+        outEl.appendChild(loader);
+      }
+      loader.innerHTML = '<span class="comp-spinner" aria-hidden="true"></span><span>' + esc(message) + '</span>';
+    }
+
+    function hideLoader() {
+      const loader = outEl.querySelector('#compLoader');
+      if (loader) loader.remove();
+    }
 
     async function execute() {
       const code = codeEl.value;
@@ -4472,22 +5482,71 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
 
       outEl.innerHTML = '';
       runBtn.disabled = true;
+      runBtn.innerHTML = '<span class="comp-spinner" aria-hidden="true"></span> Running...';
       setStatus('◌ Running...', 'busy');
       const start = performance.now();
 
       try {
+        const verObj = (LANGS[activeLang].versions || []).find((v) => v.id === versions[activeLang]) || {};
+
         if (activeLang === 'javascript') {
-          appendOutput('$ node ' + LANGS.javascript.ext, 'sys');
+          if (verObj.wandbox) {
+            appendOutput('$ ' + verObj.wandbox + ' ' + LANGS.javascript.ext, 'sys');
+            showLoader('Running on ' + verObj.label + '...');
+            try {
+              const data = await runWandbox(verObj.wandbox, code, stdin);
+              hideLoader();
+              if (data.program_output) appendOutput(data.program_output, 'out');
+              if (data.program_error) appendOutput(data.program_error, 'err');
+              if (data.compiler_message) appendOutput(data.compiler_message, 'err');
+              if (!data.program_output && !data.program_error && !data.compiler_message) appendOutput('(Program finished with no output)', 'sys');
+              const ok = data.status === '0';
+              if (!ok) applyDiagnostics(parseCompilerDiagnostics(data.program_error || data.compiler_message || '', 'javascript'));
+              else applyDiagnostics([]);
+              setStatus((ok ? '✓ Exited 0 · ' : '✕ Error · ') + Math.round(performance.now() - start) + 'ms', ok ? 'ok' : 'err');
+              return;
+            } catch (_) {
+              hideLoader();
+            }
+          }
+          appendOutput('$ node ' + LANGS.javascript.ext + ' (' + (verObj.label || 'Latest') + ')', 'sys');
+          showLoader('Running ' + LANGS.javascript.ext + ' (' + (verObj.label || 'Latest') + ')...');
           const res = await runJsWorker(code, stdin);
+          hideLoader();
           res.logs.forEach((l) => appendOutput(l.text, l.kind));
           if (res.logs.length === 0) appendOutput('(Program finished with no output)', 'sys');
+          const errTxt = res.logs.filter((l) => l.kind === 'err').map((l) => l.text).join('\n');
+          if (!res.ok || errTxt) applyDiagnostics(parseCompilerDiagnostics(errTxt, 'javascript'));
+          else applyDiagnostics([]);
           setStatus((res.ok ? '✓ Exited 0 · ' : '✕ Error · ') + res.ms + 'ms', res.ok ? 'ok' : 'err');
         } else if (activeLang === 'python') {
-          appendOutput('$ python3 ' + LANGS.python.ext, 'sys');
+          if (verObj.wandbox) {
+            appendOutput('$ python' + versions.python + ' ' + LANGS.python.ext, 'sys');
+            showLoader('Running on ' + verObj.label + '...');
+            try {
+              const data = await runWandbox(verObj.wandbox, code, stdin);
+              hideLoader();
+              if (data.program_output) appendOutput(data.program_output, 'out');
+              if (data.program_error) appendOutput(data.program_error, 'err');
+              if (data.compiler_message) appendOutput(data.compiler_message, 'err');
+              if (!data.program_output && !data.program_error && !data.compiler_message) appendOutput('(Program finished with no output)', 'sys');
+              const ok = data.status === '0';
+              if (!ok) applyDiagnostics(parseCompilerDiagnostics(data.program_error || data.compiler_message || '', 'python'));
+              else applyDiagnostics([]);
+              setStatus((ok ? '✓ Exited 0 · ' : '✕ Error · ') + Math.round(performance.now() - start) + 'ms', ok ? 'ok' : 'err');
+              return;
+            } catch (_) {
+              hideLoader();
+            }
+          }
+          appendOutput('$ python3 ' + LANGS.python.ext + ' (WASM)', 'sys');
+          showLoader('Loading Python 3.12 runtime...');
           try {
             const pyodide = await loadPyodideRuntime((msg) => {
               setStatus('◌ ' + msg, 'busy');
+              showLoader(msg);
             });
+            hideLoader();
             const pyStart = performance.now();
             const lines = stdin.split(/\r?\n/);
             let lineIdx = 0;
@@ -4497,33 +5556,49 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
             await pyodide.runPythonAsync(code);
             const ms = Math.round(performance.now() - pyStart);
             if (outEl.children.length <= 1) appendOutput('(Program finished with no output)', 'sys');
+            applyDiagnostics([]);
             setStatus('✓ Exited 0 · ' + ms + 'ms', 'ok');
           } catch (pyErr) {
+            hideLoader();
             const msg = String(pyErr && pyErr.message ? pyErr.message : pyErr);
             // If CDN blocked/offline, try Codapi Python fallback
             if (/Pyodide CDN/i.test(msg)) {
               try {
+                showLoader('Running on Python cloud fallback...');
                 const c = await runCodapi('python', { 'main.py': code }, stdin);
+                hideLoader();
                 if (c.stdout) appendOutput(c.stdout, 'out');
                 if (c.stderr) appendOutput(c.stderr, 'err');
+                if (c.stderr || !c.ok) applyDiagnostics(parseCompilerDiagnostics(c.stderr || '', 'python'));
+                else applyDiagnostics([]);
                 setStatus((c.ok && !c.stderr ? '✓ Exited 0 · ' : '✕ Error · ') + (c.duration || 0) + 'ms', c.ok && !c.stderr ? 'ok' : 'err');
               } catch (apiErr) {
+                hideLoader();
                 appendOutput('Python runtime failed to load (offline or CDN/API blocked): ' + apiErr.message, 'err');
                 setStatus('✕ Offline / Blocked', 'err');
               }
             } else {
               appendOutput(msg, 'err');
+              applyDiagnostics(parseCompilerDiagnostics(msg, 'python'));
               setStatus('✕ Error · ' + Math.round(performance.now() - start) + 'ms', 'err');
             }
           }
         } else if (activeLang === 'java') {
-          appendOutput('$ javac ' + LANGS.java.ext + ' && java Main', 'sys');
-          const res = await runJavaRemote(code, stdin, customApiEl.value.trim());
+          const jv = versions.java;
+          const relFlag = jv !== '25' ? '--release ' + jv + ' ' : '';
+          appendOutput('$ javac ' + relFlag + LANGS.java.ext + ' && java Main', 'sys');
+          showLoader('Compiling & running ' + LANGS.java.ext + ' (Java ' + jv + ')...');
+          const res = await runJavaRemote(code, stdin, customApiEl.value.trim(), jv);
+          hideLoader();
           res.logs.forEach((l) => appendOutput(l.text, l.kind));
           if (res.logs.length === 0) appendOutput('(Program finished with no output)', 'sys');
+          const errTxt = res.logs.filter((l) => l.kind === 'err').map((l) => l.text).join('\n');
+          if (!res.ok || errTxt) applyDiagnostics(parseCompilerDiagnostics(errTxt, 'java'));
+          else applyDiagnostics([]);
           setStatus((res.ok ? '✓ Exited 0 · ' : '✕ Error · ') + res.ms + 'ms', res.ok ? 'ok' : 'err');
         }
       } catch (err) {
+        hideLoader();
         appendOutput(String(err && err.message ? err.message : err), 'err');
         if (activeLang === 'java') {
           appendOutput('Tip: Java compilation uses public OpenJDK endpoints (Codapi/Wandbox). If blocked by network/CORS, click "⚙️ API" above to set your own Spring Boot / Judge0 endpoint.', 'sys');
@@ -4531,15 +5606,16 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
         setStatus('✕ Execution Failed', 'err');
       } finally {
         runBtn.disabled = false;
+        runBtn.innerHTML = '<span>▶</span> Run Code';
       }
     }
 
     function openCompiler(lang) {
-      if (lang && LANGS[lang]) switchLanguage(lang);
-      else switchLanguage(activeLang);
       modal.classList.add('open');
       modal.setAttribute('aria-hidden', 'false');
       document.body.classList.add('modal-open');
+      if (lang && LANGS[lang]) switchLanguage(lang);
+      else switchLanguage(activeLang);
       setTimeout(() => codeEl.focus(), 60);
     }
     function closeCompiler() {
@@ -4554,14 +5630,30 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
     });
 
     runBtn.addEventListener('click', execute);
+    autoBtn.addEventListener('click', () => {
+      autoCompile = !autoCompile;
+      autoBtn.classList.toggle('active', autoCompile);
+      autoBtn.setAttribute('aria-pressed', String(autoCompile));
+      autoBtn.textContent = autoCompile ? '⚡ Auto-Compile: ON' : '⚡ Auto-Compile: OFF';
+      if (autoCompile) scheduleLiveDiagnostics();
+    });
+    formatBtn.addEventListener('click', () => {
+      codeEl.value = formatCode(codeEl.value, activeLang);
+      buffers[activeLang] = codeEl.value;
+      updateGutter();
+      scheduleLiveDiagnostics();
+      if (window.showToast) window.showToast('Formatted ' + LANGS[activeLang].ext + ' ✨', '✓');
+    });
     resetBtn.addEventListener('click', () => {
-      const def = LANGS[activeLang].presets[0];
+      const def = LANGS[activeLang];
       codeEl.value = def.code;
       stdinEl.value = def.stdin || '';
       buffers[activeLang] = def.code;
       stdinBuffers[activeLang] = stdinEl.value;
-      renderPresets();
+      errorLines.clear();
+      applyDiagnostics([]);
       updateGutter();
+      scheduleLiveDiagnostics();
     });
     copyBtn.addEventListener('click', () => {
       navigator.clipboard.writeText(codeEl.value).then(() => {
