@@ -552,7 +552,15 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
           appendTerminalLine('  <b class="log-green">contact</b>    - Get direct email and LinkedIn info');
           appendTerminalLine('  <b class="log-green">dog</b>        - Pet Byte the Java watchdog mascot 🐶');
           appendTerminalLine('  <b class="log-green">status</b>     - Check system uptime and current role');
+          appendTerminalLine('  <b class="log-green">compiler</b>   - Open Live Python / JS / Java Compiler ⚡');
           appendTerminalLine('  <b class="log-green">clear</b>      - Clear terminal window');
+          break;
+
+        case 'compiler':
+        case 'ide':
+        case 'run':
+          appendTerminalLine('<span class="log-green">⚡ Launching Live Compiler Studio...</span>', 'log-green');
+          if (window.openLiveCompiler) window.openLiveCompiler('java');
           break;
 
         case 'bear':
@@ -3977,4 +3985,601 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
   }
 
   document.addEventListener('DOMContentLoaded', init);
+})();
+
+
+// ============================================================
+// LIVE COMPILER STUDIO — Real Python (WASM), JS (Worker), Java (OpenJDK)
+// ============================================================
+(function () {
+  'use strict';
+
+  const LANGS = {
+    python: {
+      label: 'Python 3',
+      badge: 'Python 3.12 · WebAssembly (Pyodide)',
+      ext: 'main.py',
+      indent: 4,
+      presets: [
+        {
+          name: 'Starter',
+          stdin: '',
+          code: `# Real CPython 3 running directly in your browser\ndef fib(n):\n    a, b = 0, 1\n    seq = []\n    for _ in range(n):\n        seq.append(a)\n        a, b = b, a + b\n    return seq\n\nnums = fib(10)\nprint("Fibonacci(10):", nums)\nprint("Sum of squares:", sum(x * x for x in nums))\n`
+        },
+        {
+          name: 'Pipeline',
+          stdin: '',
+          code: `from collections import Counter\n\nevents = ["order.created", "payment.ok", "order.created", "shipped", "payment.ok", "order.created"]\ncounts = Counter(events)\n\nfor event, total in counts.most_common():\n    print(f"{event:<16} -> {total}x")\n`
+        },
+        {
+          name: 'Stdin Input',
+          stdin: 'Prashant\n21',
+          code: `name = input("Name: ")\nver = int(input("Java Version: "))\nprint(f"Hello {name}! Running pipeline with Java {ver} + Python.")\n`
+        }
+      ]
+    },
+    javascript: {
+      label: 'JavaScript',
+      badge: 'ES2024 · Isolated Web Worker Sandbox',
+      ext: 'index.js',
+      indent: 2,
+      presets: [
+        {
+          name: 'Starter',
+          stdin: '',
+          code: `// Runs in an isolated browser Web Worker sandbox\nconst services = [\n  { name: "auth-svc", latencyMs: 12, healthy: true },\n  { name: "order-svc", latencyMs: 28, healthy: true },\n  { name: "kafka-bridge", latencyMs: 9, healthy: true }\n];\n\nconst avg = services.reduce((sum, s) => sum + s.latencyMs, 0) / services.length;\nconsole.log("Active services:", services.map(s => s.name).join(", "));\nconsole.log("Average latency:", avg.toFixed(1) + " ms");\n`
+        },
+        {
+          name: 'Algorithms',
+          stdin: '',
+          code: `function twoSum(nums, target) {\n  const seen = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const need = target - nums[i];\n    if (seen.has(need)) return [seen.get(need), i];\n    seen.set(nums[i], i);\n  }\n  return [];\n}\n\nconsole.log("twoSum([2, 7, 11, 15], 9) =", twoSum([2, 7, 11, 15], 9));\n`
+        },
+        {
+          name: 'Stdin Reader',
+          stdin: 'Kafka\nKubernetes',
+          code: `const first = input();\nconst second = input();\nconsole.log(\`Stack loaded: \${first} + \${second}\`);\n`
+        }
+      ]
+    },
+    java: {
+      label: 'Java 21',
+      badge: 'OpenJDK Cloud Compiler (javac + java)',
+      ext: 'Main.java',
+      indent: 4,
+      presets: [
+        {
+          name: 'Starter',
+          stdin: '',
+          code: `import java.util.*;\nimport java.util.stream.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> stack = List.of("Java 21", "Spring Boot 3", "Kafka", "Kubernetes");\n        System.out.println("Backend Stack Ready:");\n        stack.stream()\n             .map(s -> " -> " + s.toUpperCase())\n             .forEach(System.out::println);\n    }\n}\n`
+        },
+        {
+          name: 'Algorithms',
+          stdin: '',
+          code: `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        int[] nums = {4, 1, 7, 3, 9, 2};\n        Arrays.sort(nums);\n        System.out.println("Sorted array: " + Arrays.toString(nums));\n        int sum = Arrays.stream(nums).sum();\n        System.out.println("Total sum: " + sum);\n    }\n}\n`
+        },
+        {
+          name: 'Stdin Scanner',
+          stdin: 'Prashant\n5',
+          code: `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String name = sc.hasNextLine() ? sc.nextLine() : "World";\n        int count = sc.hasNextInt() ? sc.nextInt() : 3;\n        for (int i = 1; i <= count; i++) {\n            System.out.println("[" + i + "] Hello, " + name + "!");\n        }\n    }\n}\n`
+        }
+      ]
+    }
+  };
+
+  let pyodidePromise = null;
+  let wandboxJavaCompiler = null;
+
+  function loadPyodideRuntime(onStatus) {
+    if (pyodidePromise) return pyodidePromise;
+    pyodidePromise = new Promise((resolve, reject) => {
+      if (window.loadPyodide) {
+        if (onStatus) onStatus('Initializing CPython runtime...');
+        window.loadPyodide().then(resolve).catch(reject);
+        return;
+      }
+      if (onStatus) onStatus('Downloading Python 3.12 WebAssembly...');
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+      script.async = true;
+      script.onload = () => {
+        if (onStatus) onStatus('Booting Python interpreter...');
+        window.loadPyodide().then(resolve).catch(reject);
+      };
+      script.onerror = () => {
+        pyodidePromise = null;
+        reject(new Error('Failed to load Pyodide CDN'));
+      };
+      document.head.appendChild(script);
+    });
+    return pyodidePromise;
+  }
+
+  function runJsWorker(code, stdin) {
+    return new Promise((resolve) => {
+      const start = performance.now();
+      const lines = (stdin || '').split(/\r?\n/);
+      const workerSrc = `
+        self.onmessage = function(ev) {
+          const { code, stdinLines } = ev.data;
+          let stdinIdx = 0;
+          const logs = [];
+          const fmt = (v) => {
+            if (typeof v === 'string') return v;
+            if (v instanceof Error) return v.stack || (v.name + ': ' + v.message);
+            try { return JSON.stringify(v); } catch (_) { return String(v); }
+          };
+          const pushLog = (kind, args) => logs.push({ kind, text: args.map(fmt).join(' ') });
+          const console = {
+            log: (...a) => pushLog('out', a),
+            info: (...a) => pushLog('out', a),
+            warn: (...a) => pushLog('sys', a),
+            error: (...a) => pushLog('err', a),
+            table: (d) => pushLog('out', [d])
+          };
+          const input = () => (stdinIdx < stdinLines.length ? stdinLines[stdinIdx++] : '');
+          const readline = input;
+          try {
+            const fn = new Function('console', 'input', 'readline', code);
+            const ret = fn(console, input, readline);
+            if (ret !== undefined && logs.length === 0) pushLog('out', [ret]);
+            self.postMessage({ ok: true, logs });
+          } catch (err) {
+            pushLog('err', [err]);
+            self.postMessage({ ok: false, logs });
+          }
+        };
+      `;
+      const blob = new Blob([workerSrc], { type: 'application/javascript' });
+      const url = URL.createObjectURL(blob);
+      const worker = new Worker(url);
+      let settled = false;
+
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        worker.terminate();
+        URL.revokeObjectURL(url);
+        resolve({
+          ok: false,
+          ms: Math.round(performance.now() - start),
+          logs: [{ kind: 'err', text: 'Execution timed out after 4000ms (possible infinite loop).' }]
+        });
+      }, 4000);
+
+      worker.onmessage = (e) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        worker.terminate();
+        URL.revokeObjectURL(url);
+        resolve({
+          ok: e.data.ok,
+          ms: Math.round(performance.now() - start),
+          logs: e.data.logs || []
+        });
+      };
+
+      worker.onerror = (err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        worker.terminate();
+        URL.revokeObjectURL(url);
+        resolve({
+          ok: false,
+          ms: Math.round(performance.now() - start),
+          logs: [{ kind: 'err', text: err.message || 'JavaScript execution error' }]
+        });
+      };
+
+      worker.postMessage({ code, stdinLines: lines });
+    });
+  }
+
+  async function runCodapi(sandbox, files, stdin) {
+    const res = await fetch('https://api.codapi.org/v1/exec', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sandbox, command: 'run', files, stdin: stdin || '' })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+
+  async function getWandboxJavaCompiler() {
+    if (wandboxJavaCompiler) return wandboxJavaCompiler;
+    try {
+      const res = await fetch('https://wandbox.org/api/list.json');
+      if (res.ok) {
+        const list = await res.json();
+        const found = list.find((c) => /java/i.test(c.language || '') && /openjdk/i.test(c.name || ''));
+        if (found && found.name) {
+          wandboxJavaCompiler = found.name;
+          return wandboxJavaCompiler;
+        }
+      }
+    } catch (_) {}
+    return 'openjdk-jdk-22+36';
+  }
+
+  async function runJavaRemote(code, stdin, customUrl) {
+    const start = performance.now();
+    const classMatch = code.match(/public\s+class\s+([A-Za-z_]\w*)/);
+    const fileName = (classMatch ? classMatch[1] : 'Main') + '.java';
+
+    // Optional user-configured local/custom compiler endpoint (Codapi/Judge0-simple JSON compatible)
+    if (customUrl) {
+      const res = await fetch(customUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: 'java', sandbox: 'java', command: 'run', code, files: { [fileName]: code }, stdin: stdin || '' })
+      });
+      if (!res.ok) throw new Error('Custom API HTTP ' + res.status);
+      const data = await res.json();
+      const logs = [];
+      if (data.compile_output || data.compiler_message) logs.push({ kind: 'err', text: data.compile_output || data.compiler_message });
+      if (data.stdout || data.program_output) logs.push({ kind: 'out', text: data.stdout || data.program_output });
+      if (data.stderr || data.program_message) logs.push({ kind: 'err', text: data.stderr || data.program_message });
+      return { ok: data.ok !== false && !data.stderr && !data.compile_output, ms: Math.round(performance.now() - start), logs };
+    }
+
+    // Tier 1: Codapi OpenJDK sandbox
+    try {
+      const data = await runCodapi('java', { [fileName]: code }, stdin);
+      const logs = [];
+      if (data.stdout) logs.push({ kind: 'out', text: data.stdout });
+      if (data.stderr) logs.push({ kind: 'err', text: data.stderr });
+      return { ok: Boolean(data.ok) && !data.stderr, ms: data.duration || Math.round(performance.now() - start), logs };
+    } catch (_) {
+      // Tier 2: Wandbox OpenJDK fallback
+      const compiler = await getWandboxJavaCompiler();
+      const wandboxCode = code.replace(/public\s+class\s+/g, 'class ');
+      const res = await fetch('https://wandbox.org/api/compile.json', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ compiler, code: wandboxCode, stdin: stdin || '' })
+      });
+      if (!res.ok) throw new Error('Java remote compiler unavailable (HTTP ' + res.status + ')');
+      const data = await res.json();
+      const logs = [];
+      if (data.compiler_message) logs.push({ kind: 'err', text: data.compiler_message });
+      if (data.program_output) logs.push({ kind: 'out', text: data.program_output });
+      if (data.program_error) logs.push({ kind: 'err', text: data.program_error });
+      return {
+        ok: data.status === '0' && !data.compiler_message,
+        ms: Math.round(performance.now() - start),
+        logs
+      };
+    }
+  }
+
+  function initLiveCompiler() {
+    const triggers = document.querySelectorAll('.open-compiler-btn');
+    if (!triggers.length) return;
+
+    const modal = document.createElement('div');
+    modal.className = 'compiler-modal';
+    modal.id = 'compilerModal';
+    modal.setAttribute('aria-hidden', 'true');
+    modal.innerHTML = `
+      <div class="compiler-backdrop" id="compBackdrop"></div>
+      <div class="compiler-dialog" role="dialog" aria-modal="true" aria-labelledby="compTitle">
+        <div class="comp-topbar">
+          <div class="comp-brand">
+            <div class="window-dots"><i></i><i></i><i></i></div>
+            <span class="comp-title" id="compTitle">// LIVE COMPILER STUDIO</span>
+          </div>
+          <div class="comp-langs" role="tablist" aria-label="Programming language">
+            <button class="comp-lang-btn active" type="button" data-lang="python">🐍 Python</button>
+            <button class="comp-lang-btn" type="button" data-lang="javascript">⚡ JavaScript</button>
+            <button class="comp-lang-btn" type="button" data-lang="java">☕ Java</button>
+          </div>
+          <div class="comp-controls">
+            <button class="comp-run-btn" id="compRunBtn" type="button" title="Run Code (Ctrl/Cmd + Enter)"><span>▶</span> Run Code</button>
+            <button class="comp-tool-btn" id="compResetBtn" type="button" title="Reset starter template">↻ Reset</button>
+            <button class="comp-tool-btn" id="compCopyBtn" type="button" title="Copy editor code">📋 Copy</button>
+            <button class="comp-close-btn" id="compCloseBtn" type="button" aria-label="Close compiler">&times;</button>
+          </div>
+        </div>
+        <div class="comp-subbar">
+          <div class="comp-presets" id="compPresets"></div>
+          <span class="comp-engine-pill" id="compEngineBadge">Python 3.12 · WebAssembly</span>
+        </div>
+        <div class="comp-workspace">
+          <div class="comp-editor-pane">
+            <div class="comp-editor-wrap">
+              <div class="comp-gutter" id="compGutter" aria-hidden="true">01</div>
+              <textarea class="comp-textarea" id="compCode" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Code editor"></textarea>
+            </div>
+            <div class="comp-statusbar">
+              <span id="compCursorPos">Ln 1, Col 1 · main.py</span>
+              <span>Shortcut: Ctrl/Cmd + Enter to Run · Tab to indent</span>
+            </div>
+          </div>
+          <div class="comp-io-pane">
+            <div class="comp-stdin-box">
+              <div class="comp-pane-head">
+                <span>STDIN (INPUT)</span>
+                <span class="comp-line-mute" id="compApiToggle" style="cursor:pointer" title="Optional custom Java API endpoint">⚙️ API</span>
+              </div>
+              <textarea class="comp-stdin" id="compStdin" placeholder="Optional program input lines..."></textarea>
+              <input class="comp-stdin" id="compCustomApi" type="url" placeholder="Optional custom Java API URL (leave empty for default)" style="display:none;min-height:32px" autocomplete="off">
+            </div>
+            <div class="comp-output-box">
+              <div class="comp-pane-head">
+                <span>OUTPUT CONSOLE</span>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span class="comp-status-pill" id="compStatus">● Ready</span>
+                  <button class="comp-tool-btn" id="compClearBtn" type="button" style="padding:3px 8px;font-size:8.5px">Clear</button>
+                </div>
+              </div>
+              <div class="comp-output" id="compOutput" aria-live="polite"><span class="comp-line-mute">Write Python, JavaScript, or Java and press "▶ Run Code" (or Ctrl+Enter).</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const codeEl = modal.querySelector('#compCode');
+    const gutterEl = modal.querySelector('#compGutter');
+    const cursorEl = modal.querySelector('#compCursorPos');
+    const stdinEl = modal.querySelector('#compStdin');
+    const outEl = modal.querySelector('#compOutput');
+    const statusEl = modal.querySelector('#compStatus');
+    const runBtn = modal.querySelector('#compRunBtn');
+    const resetBtn = modal.querySelector('#compResetBtn');
+    const copyBtn = modal.querySelector('#compCopyBtn');
+    const closeBtn = modal.querySelector('#compCloseBtn');
+    const backdrop = modal.querySelector('#compBackdrop');
+    const clearBtn = modal.querySelector('#compClearBtn');
+    const presetsEl = modal.querySelector('#compPresets');
+    const badgeEl = modal.querySelector('#compEngineBadge');
+    const langBtns = modal.querySelectorAll('.comp-lang-btn');
+    const apiToggle = modal.querySelector('#compApiToggle');
+    const customApiEl = modal.querySelector('#compCustomApi');
+
+    let activeLang = 'python';
+    const buffers = {
+      python: LANGS.python.presets[0].code,
+      javascript: LANGS.javascript.presets[0].code,
+      java: LANGS.java.presets[0].code
+    };
+    const stdinBuffers = { python: '', javascript: '', java: '' };
+
+    try { customApiEl.value = localStorage.getItem('compilerJavaApi') || ''; } catch (_) {}
+    customApiEl.addEventListener('input', () => {
+      try { localStorage.setItem('compilerJavaApi', customApiEl.value.trim()); } catch (_) {}
+    });
+    apiToggle.addEventListener('click', () => {
+      customApiEl.style.display = customApiEl.style.display === 'none' ? 'block' : 'none';
+    });
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function updateGutter() {
+      const count = codeEl.value.split('\n').length;
+      let html = '';
+      for (let i = 1; i <= count; i++) {
+        html += (i < 10 ? '0' + i : i) + '\n';
+      }
+      gutterEl.textContent = html;
+      gutterEl.scrollTop = codeEl.scrollTop;
+      updateCursor();
+    }
+
+    function updateCursor() {
+      const pos = codeEl.selectionStart || 0;
+      const before = codeEl.value.slice(0, pos);
+      const lines = before.split('\n');
+      const ln = lines.length;
+      const col = lines[lines.length - 1].length + 1;
+      cursorEl.textContent = 'Ln ' + ln + ', Col ' + col + ' · ' + LANGS[activeLang].ext;
+    }
+
+    function setStatus(text, kind) {
+      statusEl.textContent = text;
+      statusEl.className = 'comp-status-pill' + (kind ? ' ' + kind : '');
+    }
+
+    function appendOutput(text, kind) {
+      if (text === '') return;
+      const span = document.createElement('div');
+      span.className = kind === 'err' ? 'comp-line-err' : kind === 'sys' ? 'comp-line-sys' : kind === 'ok' ? 'comp-line-ok' : '';
+      span.innerHTML = esc(text);
+      outEl.appendChild(span);
+      outEl.scrollTop = outEl.scrollHeight;
+    }
+
+    function renderPresets() {
+      const list = LANGS[activeLang].presets;
+      presetsEl.innerHTML = '<span class="comp-preset-label">Samples:</span>' + list.map((p, idx) => (
+        '<button class="comp-preset-btn' + (idx === 0 ? ' active' : '') + '" type="button" data-preset="' + idx + '">' + p.name + '</button>'
+      )).join('');
+    }
+
+    function switchLanguage(lang) {
+      if (!LANGS[lang]) return;
+      buffers[activeLang] = codeEl.value;
+      stdinBuffers[activeLang] = stdinEl.value;
+      activeLang = lang;
+      langBtns.forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
+      badgeEl.textContent = LANGS[lang].badge;
+      codeEl.value = buffers[lang];
+      stdinEl.value = stdinBuffers[lang];
+      renderPresets();
+      updateGutter();
+    }
+
+    presetsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.comp-preset-btn');
+      if (!btn) return;
+      const p = LANGS[activeLang].presets[Number(btn.dataset.preset)];
+      if (!p) return;
+      codeEl.value = p.code;
+      stdinEl.value = p.stdin || '';
+      buffers[activeLang] = p.code;
+      stdinBuffers[activeLang] = stdinEl.value;
+      presetsEl.querySelectorAll('.comp-preset-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      updateGutter();
+    });
+
+    langBtns.forEach((b) => b.addEventListener('click', () => switchLanguage(b.dataset.lang)));
+
+    codeEl.addEventListener('input', () => {
+      buffers[activeLang] = codeEl.value;
+      updateGutter();
+    });
+    codeEl.addEventListener('scroll', () => { gutterEl.scrollTop = codeEl.scrollTop; });
+    codeEl.addEventListener('click', updateCursor);
+    codeEl.addEventListener('keyup', updateCursor);
+    codeEl.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        execute();
+        return;
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const pad = ' '.repeat(LANGS[activeLang].indent);
+        const s = codeEl.selectionStart;
+        const end = codeEl.selectionEnd;
+        codeEl.value = codeEl.value.slice(0, s) + pad + codeEl.value.slice(end);
+        codeEl.selectionStart = codeEl.selectionEnd = s + pad.length;
+        updateGutter();
+        return;
+      }
+      if (e.key === 'Enter') {
+        const s = codeEl.selectionStart;
+        const lineStart = codeEl.value.lastIndexOf('\n', s - 1) + 1;
+        const indentMatch = codeEl.value.slice(lineStart, s).match(/^\s+/);
+        if (indentMatch) {
+          e.preventDefault();
+          const ins = '\n' + indentMatch[0];
+          codeEl.value = codeEl.value.slice(0, s) + ins + codeEl.value.slice(codeEl.selectionEnd);
+          codeEl.selectionStart = codeEl.selectionEnd = s + ins.length;
+          updateGutter();
+        }
+      }
+    });
+
+    async function execute() {
+      const code = codeEl.value;
+      const stdin = stdinEl.value;
+      if (!code.trim()) return;
+
+      outEl.innerHTML = '';
+      runBtn.disabled = true;
+      setStatus('◌ Running...', 'busy');
+      const start = performance.now();
+
+      try {
+        if (activeLang === 'javascript') {
+          appendOutput('$ node ' + LANGS.javascript.ext, 'sys');
+          const res = await runJsWorker(code, stdin);
+          res.logs.forEach((l) => appendOutput(l.text, l.kind));
+          if (res.logs.length === 0) appendOutput('(Program finished with no output)', 'sys');
+          setStatus((res.ok ? '✓ Exited 0 · ' : '✕ Error · ') + res.ms + 'ms', res.ok ? 'ok' : 'err');
+        } else if (activeLang === 'python') {
+          appendOutput('$ python3 ' + LANGS.python.ext, 'sys');
+          try {
+            const pyodide = await loadPyodideRuntime((msg) => {
+              setStatus('◌ ' + msg, 'busy');
+            });
+            const pyStart = performance.now();
+            const lines = stdin.split(/\r?\n/);
+            let lineIdx = 0;
+            pyodide.setStdin({ stdin: () => (lineIdx < lines.length ? lines[lineIdx++] + '\n' : undefined) });
+            pyodide.setStdout({ batched: (txt) => appendOutput(txt, 'out') });
+            pyodide.setStderr({ batched: (txt) => appendOutput(txt, 'err') });
+            await pyodide.runPythonAsync(code);
+            const ms = Math.round(performance.now() - pyStart);
+            if (outEl.children.length <= 1) appendOutput('(Program finished with no output)', 'sys');
+            setStatus('✓ Exited 0 · ' + ms + 'ms', 'ok');
+          } catch (pyErr) {
+            const msg = String(pyErr && pyErr.message ? pyErr.message : pyErr);
+            // If CDN blocked/offline, try Codapi Python fallback
+            if (/Pyodide CDN/i.test(msg)) {
+              try {
+                const c = await runCodapi('python', { 'main.py': code }, stdin);
+                if (c.stdout) appendOutput(c.stdout, 'out');
+                if (c.stderr) appendOutput(c.stderr, 'err');
+                setStatus((c.ok && !c.stderr ? '✓ Exited 0 · ' : '✕ Error · ') + (c.duration || 0) + 'ms', c.ok && !c.stderr ? 'ok' : 'err');
+              } catch (apiErr) {
+                appendOutput('Python runtime failed to load (offline or CDN/API blocked): ' + apiErr.message, 'err');
+                setStatus('✕ Offline / Blocked', 'err');
+              }
+            } else {
+              appendOutput(msg, 'err');
+              setStatus('✕ Error · ' + Math.round(performance.now() - start) + 'ms', 'err');
+            }
+          }
+        } else if (activeLang === 'java') {
+          appendOutput('$ javac ' + LANGS.java.ext + ' && java Main', 'sys');
+          const res = await runJavaRemote(code, stdin, customApiEl.value.trim());
+          res.logs.forEach((l) => appendOutput(l.text, l.kind));
+          if (res.logs.length === 0) appendOutput('(Program finished with no output)', 'sys');
+          setStatus((res.ok ? '✓ Exited 0 · ' : '✕ Error · ') + res.ms + 'ms', res.ok ? 'ok' : 'err');
+        }
+      } catch (err) {
+        appendOutput(String(err && err.message ? err.message : err), 'err');
+        if (activeLang === 'java') {
+          appendOutput('Tip: Java compilation uses public OpenJDK endpoints (Codapi/Wandbox). If blocked by network/CORS, click "⚙️ API" above to set your own Spring Boot / Judge0 endpoint.', 'sys');
+        }
+        setStatus('✕ Execution Failed', 'err');
+      } finally {
+        runBtn.disabled = false;
+      }
+    }
+
+    function openCompiler(lang) {
+      if (lang && LANGS[lang]) switchLanguage(lang);
+      else switchLanguage(activeLang);
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('modal-open');
+      setTimeout(() => codeEl.focus(), 60);
+    }
+    function closeCompiler() {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('modal-open');
+    }
+
+    window.openLiveCompiler = openCompiler;
+    triggers.forEach((btn) => {
+      btn.addEventListener('click', () => openCompiler(btn.dataset.lang || 'python'));
+    });
+
+    runBtn.addEventListener('click', execute);
+    resetBtn.addEventListener('click', () => {
+      const def = LANGS[activeLang].presets[0];
+      codeEl.value = def.code;
+      stdinEl.value = def.stdin || '';
+      buffers[activeLang] = def.code;
+      stdinBuffers[activeLang] = stdinEl.value;
+      renderPresets();
+      updateGutter();
+    });
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(codeEl.value).then(() => {
+        if (window.showToast) window.showToast('Compiler code copied! 📋', '✓');
+      });
+    });
+    clearBtn.addEventListener('click', () => {
+      outEl.innerHTML = '<span class="comp-line-mute">Console cleared.</span>';
+      setStatus('● Ready', '');
+    });
+    closeBtn.addEventListener('click', closeCompiler);
+    backdrop.addEventListener('click', closeCompiler);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('open')) closeCompiler();
+    });
+
+    switchLanguage('python');
+  }
+
+  document.addEventListener('DOMContentLoaded', initLiveCompiler);
 })();
