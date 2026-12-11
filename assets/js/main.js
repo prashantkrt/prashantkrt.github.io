@@ -4312,6 +4312,71 @@ public class Main {
                 </div>
               </form>
             </div>
+            <div class="comp-pop-wrap" id="compSetWrap">
+              <button class="comp-tool-btn" id="compSetBtn" type="button" title="Editor font, theme, ligatures, tab size & wrap settings" aria-expanded="false">⚙ Editor</button>
+              <div class="comp-inline-pop comp-settings-pop" id="compSetPop" hidden>
+                <div class="comp-set-head">
+                  <span class="comp-set-title">// EDITOR SETTINGS</span>
+                  <button type="button" class="comp-set-reset" id="compSetReset">Reset</button>
+                </div>
+                <div class="comp-set-grid">
+                  <label class="comp-set-field full">
+                    <span class="comp-pop-label">Font Family</span>
+                    <select class="comp-set-select" id="compPrefFont">
+                      <option value="jetbrains">JetBrains Mono</option>
+                      <option value="fira">Fira Code</option>
+                      <option value="dm">DM Mono (Default)</option>
+                      <option value="source">Source Code Pro</option>
+                      <option value="system">System Monospace</option>
+                    </select>
+                  </label>
+                  <label class="comp-set-field">
+                    <span class="comp-pop-label">Font Size</span>
+                    <select class="comp-set-select" id="compPrefSize">
+                      <option value="11px">11 px</option>
+                      <option value="12.5px">12.5 px</option>
+                      <option value="14px">14 px</option>
+                      <option value="16px">16 px</option>
+                      <option value="18px">18 px</option>
+                    </select>
+                  </label>
+                  <label class="comp-set-field">
+                    <span class="comp-pop-label">Weight</span>
+                    <select class="comp-set-select" id="compPrefWeight">
+                      <option value="400">Regular (400)</option>
+                      <option value="500">Medium (500)</option>
+                      <option value="600">SemiBold (600)</option>
+                    </select>
+                  </label>
+                  <label class="comp-set-field">
+                    <span class="comp-pop-label">Color Theme</span>
+                    <select class="comp-set-select" id="compPrefTheme">
+                      <option value="auto">Match Site</option>
+                      <option value="vscode-dark">VS Code Dark+</option>
+                      <option value="dracula">Dracula Pro</option>
+                      <option value="one-dark">One Dark</option>
+                      <option value="monokai">Monokai Pro</option>
+                      <option value="github-light">GitHub Light</option>
+                    </select>
+                  </label>
+                  <label class="comp-set-field">
+                    <span class="comp-pop-label">Tab Width</span>
+                    <select class="comp-set-select" id="compPrefTab">
+                      <option value="auto">Auto (Lang)</option>
+                      <option value="2">2 Spaces</option>
+                      <option value="4">4 Spaces</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="comp-set-toggles">
+                  <label class="comp-set-chk"><input type="checkbox" id="compPrefLigatures"> Ligatures</label>
+                  <label class="comp-set-chk"><input type="checkbox" id="compPrefWrap"> Word Wrap</label>
+                  <label class="comp-set-chk"><input type="checkbox" id="compPrefGutter"> Line Numbers</label>
+                  <label class="comp-set-chk"><input type="checkbox" id="compPrefGuides"> Indent Guides</label>
+                  <label class="comp-set-chk"><input type="checkbox" id="compPrefPairs"> Auto-Pairs</label>
+                </div>
+              </div>
+            </div>
             ${isStandalone ? '' : '<button class="comp-tool-btn comp-win-btn" id="compMaxBtn" type="button" title="Toggle full browser window" aria-pressed="false">⛶ Full</button>'}
             ${isStandalone ? '' : '<button class="comp-tool-btn comp-win-btn" id="compTabBtn" type="button" title="Open compiler in a dedicated new browser tab">↗ Tab</button>'}
             ${isStandalone ? '' : '<button class="comp-close-btn" id="compCloseBtn" type="button" aria-label="Close compiler">&times;</button>'}
@@ -4403,6 +4468,20 @@ public class Main {
     const dlPop = modal.querySelector('#compDlPop');
     const dlNameEl = modal.querySelector('#compDlName');
     const dlWrap = modal.querySelector('#compDlWrap');
+    const setWrap = modal.querySelector('#compSetWrap');
+    const setBtn = modal.querySelector('#compSetBtn');
+    const setPop = modal.querySelector('#compSetPop');
+    const setResetBtn = modal.querySelector('#compSetReset');
+    const prefFontEl = modal.querySelector('#compPrefFont');
+    const prefSizeEl = modal.querySelector('#compPrefSize');
+    const prefWeightEl = modal.querySelector('#compPrefWeight');
+    const prefThemeEl = modal.querySelector('#compPrefTheme');
+    const prefTabEl = modal.querySelector('#compPrefTab');
+    const prefLigEl = modal.querySelector('#compPrefLigatures');
+    const prefWrapEl = modal.querySelector('#compPrefWrap');
+    const prefGutterEl = modal.querySelector('#compPrefGutter');
+    const prefGuidesEl = modal.querySelector('#compPrefGuides');
+    const prefPairsEl = modal.querySelector('#compPrefPairs');
     const maxBtn = modal.querySelector('#compMaxBtn');
     const tabBtn = modal.querySelector('#compTabBtn');
     const closeBtn = modal.querySelector('#compCloseBtn');
@@ -4492,6 +4571,100 @@ public class Main {
     });
     apiToggle.addEventListener('click', () => {
       customApiEl.style.display = customApiEl.style.display === 'none' ? 'block' : 'none';
+    });
+
+    const FONT_MAP = {
+      jetbrains: "'JetBrains Mono', 'DM Mono', monospace",
+      fira: "'Fira Code', 'DM Mono', monospace",
+      dm: "'DM Mono', monospace",
+      source: "'Source Code Pro', 'DM Mono', monospace",
+      system: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+    };
+    const DEFAULT_PREFS = {
+      fontFamily: 'jetbrains',
+      fontSize: '12.5px',
+      fontWeight: '500',
+      editorTheme: 'auto',
+      tabSize: 'auto',
+      ligatures: false,
+      wordWrap: false,
+      lineNumbers: true,
+      indentGuides: true,
+      autoPairs: true
+    };
+    let prefs = Object.assign({}, DEFAULT_PREFS);
+    try {
+      const savedPrefs = JSON.parse(localStorage.getItem('compilerPrefs.v1') || 'null');
+      if (savedPrefs && typeof savedPrefs === 'object') Object.assign(prefs, savedPrefs);
+    } catch (_) {}
+
+    function getIndentSize(lang) {
+      if (prefs.tabSize === '2' || prefs.tabSize === '4') return Number(prefs.tabSize);
+      return LANGS[lang || activeLang].indent || 4;
+    }
+
+    function applyEditorPrefs() {
+      const pane = modal.querySelector('.comp-editor-pane');
+      const fontCss = FONT_MAP[prefs.fontFamily] || FONT_MAP.jetbrains;
+      pane.style.setProperty('--comp-font', fontCss);
+      pane.style.setProperty('--comp-size', prefs.fontSize || '12.5px');
+      pane.style.setProperty('--comp-weight', prefs.fontWeight || '500');
+      if (prefs.editorTheme && prefs.editorTheme !== 'auto') stageEl.setAttribute('data-comp-theme', prefs.editorTheme);
+      else stageEl.removeAttribute('data-comp-theme');
+      stageEl.classList.toggle('ligatures-on', Boolean(prefs.ligatures));
+      stageEl.classList.toggle('wrap-on', Boolean(prefs.wordWrap));
+      stageEl.classList.toggle('no-guides', !prefs.indentGuides);
+      codeEl.setAttribute('wrap', prefs.wordWrap ? 'soft' : 'off');
+      gutterEl.style.display = prefs.lineNumbers ? 'block' : 'none';
+      const ts = String(getIndentSize(activeLang));
+      codeEl.style.tabSize = highlightEl.style.tabSize = ts;
+
+      prefFontEl.value = prefs.fontFamily;
+      prefSizeEl.value = prefs.fontSize;
+      prefWeightEl.value = prefs.fontWeight;
+      prefThemeEl.value = prefs.editorTheme;
+      prefTabEl.value = String(prefs.tabSize);
+      prefLigEl.checked = Boolean(prefs.ligatures);
+      prefWrapEl.checked = Boolean(prefs.wordWrap);
+      prefGutterEl.checked = Boolean(prefs.lineNumbers);
+      prefGuidesEl.checked = Boolean(prefs.indentGuides);
+      prefPairsEl.checked = Boolean(prefs.autoPairs);
+      try { localStorage.setItem('compilerPrefs.v1', JSON.stringify(prefs)); } catch (_) {}
+      updateGutter();
+    }
+
+    [
+      [prefFontEl, 'fontFamily', 'value'],
+      [prefSizeEl, 'fontSize', 'value'],
+      [prefWeightEl, 'fontWeight', 'value'],
+      [prefThemeEl, 'editorTheme', 'value'],
+      [prefTabEl, 'tabSize', 'value'],
+      [prefLigEl, 'ligatures', 'checked'],
+      [prefWrapEl, 'wordWrap', 'checked'],
+      [prefGutterEl, 'lineNumbers', 'checked'],
+      [prefGuidesEl, 'indentGuides', 'checked'],
+      [prefPairsEl, 'autoPairs', 'checked']
+    ].forEach(([el, key, prop]) => {
+      el.addEventListener('change', () => {
+        prefs[key] = el[prop];
+        applyEditorPrefs();
+      });
+    });
+
+    setResetBtn.addEventListener('click', () => {
+      prefs = Object.assign({}, DEFAULT_PREFS);
+      applyEditorPrefs();
+      if (window.showToast) window.showToast('Editor settings reset to defaults', '⚙');
+    });
+
+    setBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = setPop.hidden;
+      closeFilePops();
+      closeVerMenu();
+      setPop.hidden = !willOpen;
+      setBtn.setAttribute('aria-expanded', String(willOpen));
+      setBtn.classList.toggle('active', willOpen);
     });
 
     function esc(s) {
@@ -4733,7 +4906,7 @@ public class Main {
         if (ch === ' ' || ch === '\t' || ch === '\r') {
           let j = i + 1;
           while (j < n && (src[j] === ' ' || src[j] === '\t')) j++;
-          pushTok('ws', src.slice(i, j).replace(/\t/g, ' '.repeat(LANGS[lang].indent || 4)));
+          pushTok('ws', src.slice(i, j).replace(/\t/g, ' '.repeat(getIndentSize(lang))));
           i = j;
           continue;
         }
@@ -4865,7 +5038,7 @@ public class Main {
       const code = codeEl.value.replace(/\r\n/g, '\n');
       const pos = codeEl.selectionStart || 0;
       const activeLine = code.slice(0, pos).split('\n').length - 1;
-      const indentSize = LANGS[activeLang].indent || 4;
+      const indentSize = getIndentSize(activeLang);
       const lines = tokenizeLines(code, activeLang);
       let html = '';
       for (let i = 0; i < lines.length; i++) {
@@ -4879,7 +5052,7 @@ public class Main {
 
     function formatCode(src, lang) {
       const normalized = src.replace(/\r\n/g, '\n');
-      const indentUnit = ' '.repeat(LANGS[lang].indent || 4);
+      const indentUnit = ' '.repeat(getIndentSize(lang));
       if (lang === 'python') {
         const lines = normalized.split('\n').map((l) => l.replace(/\t/g, indentUnit).replace(/\s+$/, ''));
         const out = [];
@@ -5262,7 +5435,9 @@ public class Main {
       const lines = before.split('\n');
       const ln = lines.length;
       const col = lines[lines.length - 1].length + 1;
-      cursorEl.textContent = 'Ln ' + ln + ', Col ' + col + ' · ' + getActiveFileName();
+      const totalLines = codeEl.value.split('\n').length;
+      const totalChars = codeEl.value.length;
+      cursorEl.textContent = 'Ln ' + ln + ', Col ' + col + ' · ' + getActiveFileName() + ' · ' + totalLines + ' lines · ' + totalChars + ' chars';
       const lineDivs = highlightEl.querySelectorAll('.comp-hl-line');
       lineDivs.forEach((el, idx) => el.classList.toggle('active', idx === ln - 1));
       const gLines = gutterEl.querySelectorAll('.comp-g-ln');
@@ -5386,6 +5561,9 @@ public class Main {
     function closeFilePops() {
       newFilePop.hidden = true;
       dlPop.hidden = true;
+      setPop.hidden = true;
+      setBtn.setAttribute('aria-expanded', 'false');
+      setBtn.classList.remove('active');
       renameMode = false;
     }
 
@@ -5525,6 +5703,7 @@ public class Main {
       if (!verMenuEl.hidden && !verBarEl.contains(e.target)) closeVerMenu();
       if (!newFilePop.hidden && !newFileWrap.contains(e.target) && e.target !== renameBtn) closeFilePops();
       if (!dlPop.hidden && !dlWrap.contains(e.target)) closeFilePops();
+      if (!setPop.hidden && !setWrap.contains(e.target)) closeFilePops();
     });
 
     function switchLanguage(lang) {
@@ -5542,7 +5721,7 @@ public class Main {
       closeFilePops();
       codeEl.value = buffers[lang] != null ? buffers[lang] : LANGS[lang].code;
       stdinEl.value = stdinBuffers[lang] || '';
-      codeEl.style.tabSize = highlightEl.style.tabSize = String(LANGS[lang].indent || 4);
+      codeEl.style.tabSize = highlightEl.style.tabSize = String(getIndentSize(lang));
       hideSuggest();
       errorLines.clear();
       updateGutter();
@@ -5699,7 +5878,7 @@ public class Main {
         return;
       }
       const pairs = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
-      if (pairs[e.key] && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (prefs.autoPairs && pairs[e.key] && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const s = codeEl.selectionStart;
         const end = codeEl.selectionEnd;
         const nextChar = codeEl.value[end];
@@ -5753,7 +5932,7 @@ public class Main {
             }
           }
         }
-        const pad = ' '.repeat(LANGS[activeLang].indent);
+        const pad = ' '.repeat(getIndentSize(activeLang));
         codeEl.value = codeEl.value.slice(0, s) + pad + codeEl.value.slice(end);
         codeEl.selectionStart = codeEl.selectionEnd = s + pad.length;
         buffers[activeLang] = codeEl.value;
@@ -5766,7 +5945,7 @@ public class Main {
         const lineStart = codeEl.value.lastIndexOf('\n', s - 1) + 1;
         const beforeCaret = codeEl.value.slice(lineStart, s);
         const baseIndent = (beforeCaret.match(/^\s+/) || [''])[0];
-        const pad = ' '.repeat(LANGS[activeLang].indent);
+        const pad = ' '.repeat(getIndentSize(activeLang));
         const prevTrim = beforeCaret.trimEnd();
         const openBlock = activeLang === 'python' ? prevTrim.endsWith(':') : prevTrim.endsWith('{');
         const nextChar = codeEl.value[end];
@@ -6082,12 +6261,13 @@ public class Main {
     if (!isStandalone) backdrop.addEventListener('click', closeCompiler);
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (!newFilePop.hidden || !dlPop.hidden) { closeFilePops(); return; }
+        if (!newFilePop.hidden || !dlPop.hidden || !setPop.hidden) { closeFilePops(); return; }
         if (!verMenuEl.hidden) { closeVerMenu(); return; }
         if (!isStandalone && modal.classList.contains('open')) closeCompiler();
       }
     });
 
+    applyEditorPrefs();
     switchLanguage(initialLang);
     if (isStandalone) {
       document.body.classList.add('modal-open');
