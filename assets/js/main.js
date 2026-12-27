@@ -2511,20 +2511,14 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
   'use strict';
 
   const PRO_THEMES = [
-    { id: 'pro-adv',     name: 'Executive Pro', emoji: 'High-Tech Adv', bg: '#060912', bg2: '#111829', green: '#38bdf8', blue: '#818cf8', purple: '#2dd4bf', defaultMode: 'dark' },
-    { id: 'pro-minimal', name: 'Simple Studio', emoji: 'Clean Minimal', bg: '#f8f9fb', bg2: '#e2e8f0', green: '#1e293b', blue: '#475569', purple: '#64748b', defaultMode: 'light' },
-    { id: 'pro-light',   name: 'Daylight Crisp', emoji: 'Pro Light',    bg: '#f5f7fb', bg2: '#ffffff', green: '#0f766e', blue: '#1d4ed8', purple: '#4338ca', defaultMode: 'light' },
-    { id: 'pro-dark',    name: 'Noir Carbon',    emoji: 'Pro Dark',     bg: '#09090c', bg2: '#171820', green: '#34d399', blue: '#60a5fa', purple: '#a78bfa', defaultMode: 'dark' }
+    { id: 'pro-light',   name: 'Stripe SaaS',     emoji: 'Pill Nav · Bento',       bg: '#f8fafc', bg2: '#ffffff', green: '#2563eb', blue: '#0f172a', purple: '#64748b', defaultMode: 'light' },
+    { id: 'pro-minimal', name: 'Swiss Paper',     emoji: 'Zero Motion · Print CV', bg: '#faf8f5', bg2: '#ede9e0', green: '#15803d', blue: '#18181b', purple: '#57534e', defaultMode: 'light' },
+    { id: 'pro-dark',    name: 'Linear Carbon',   emoji: '1px Grid · Minimal',     bg: '#09090b', bg2: '#141418', green: '#10b981', blue: '#fafafa', purple: '#71717a', defaultMode: 'dark' },
+    { id: 'pro-adv',     name: 'Terminal CLI',    emoji: '0px Box · Mono Shell',   bg: '#050a07', bg2: '#0b140e', green: '#22c55e', blue: '#facc15', purple: '#4ade80', defaultMode: 'dark' }
   ];
 
   const CLASSIC_THEMES = [
-    { id: 'midnight', name: 'Midnight Mint', emoji: '🌙', bg: '#080d19', bg2: '#0c1424', green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff' },
-    { id: 'aurora',   name: 'Aurora Violet', emoji: '🔮', bg: '#0c0a1d', bg2: '#120f28', green: '#c9a8ff', blue: '#8fb3ff', purple: '#ff9fe0' },
-    { id: 'ocean',    name: 'Ocean Depth',   emoji: '🌊', bg: '#051520', bg2: '#09202e', green: '#6fe3ff', blue: '#7fb2ff', purple: '#b2a6ff' },
-    { id: 'ember',    name: 'Sunset Ember',  emoji: '🔥', bg: '#150c0a', bg2: '#1e1210', green: '#ffb86b', blue: '#ff9a8a', purple: '#ff8fa3' },
-    { id: 'forest',   name: 'Forest Moss',   emoji: '🌲', bg: '#07130d', bg2: '#0c1d14', green: '#b8f26b', blue: '#6fe0b4', purple: '#9be8c8' },
-    { id: 'rose',     name: 'Rose Quartz',   emoji: '🌸', bg: '#160a13', bg2: '#200f1b', green: '#ff9cc5', blue: '#ffc2a8', purple: '#d6a8ff' },
-    { id: 'graphite', name: 'Graphite Mono', emoji: '🪨', bg: '#0a0b0e', bg2: '#111317', green: '#e3e8f2', blue: '#9db4dc', purple: '#b8b4d8' }
+    { id: 'midnight', name: 'Midnight Arcade', emoji: 'Full Mascots & FX', bg: '#080d19', bg2: '#0c1424', green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', defaultMode: 'dark' }
   ];
 
   const THEMES = PRO_THEMES.concat(CLASSIC_THEMES);
@@ -2532,17 +2526,11 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
   const FOODIE = window.KodiFoodie;
 
   const DESC = {
-    'pro-adv':     'executive precision cockpit, high-tech contrast',
-    'pro-minimal': 'clean editorial minimalism, zero visual clutter',
-    'pro-light':   'bright daylight studio, razor-sharp clarity',
-    'pro-dark':    'deep carbon noir, crisp focused contrast',
-    midnight: 'calm night-sky coding vibes',
-    aurora: 'a northern-lights purple glow',
-    ocean: 'cool blues for deep-dive debugging',
-    ember: 'warm amber, like a cosy evening kitchen',
-    forest: 'fresh green, calm as a campfire in the woods',
-    rose: 'soft pink, gentle on the eyes',
-    graphite: 'clean minimal greys, pure focus'
+    'pro-light':   'detached pill nav, centered hero, elevated squircle bento & spring motion',
+    'pro-minimal': 'zero animations, Instrument Serif print CV & ruled ledger layout',
+    'pro-dark':    'obsidian 1px seamless grid, stationary hover & monochrome clarity',
+    'pro-adv':     '0px square terminal chrome, monospace everywhere & CLI prefixes',
+    midnight:      'original interactive portfolio with Kodi, Nodi & ambient particles'
   };
 
   const root = document.documentElement;
@@ -2655,10 +2643,10 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
     );
 
     grid.innerHTML =
-      '<div class="kb-theme-sec">// PRO EDITIONS</div>' +
+      '<div class="kb-theme-sec">FULL SITE ARCHITECTURES</div>' +
       '<div class="kb-theme-subgrid">' + PRO_THEMES.map(renderThemeBtn).join('') + '</div>' +
-      '<div class="kb-theme-sec">// CLASSIC VIBES</div>' +
-      '<div class="kb-theme-subgrid">' + CLASSIC_THEMES.map(renderThemeBtn).join('') + '</div>' +
+      '<div class="kb-theme-sec">ORIGINAL INTERACTIVE</div>' +
+      '<div class="kb-theme-subgrid" style="grid-template-columns:1fr">' + CLASSIC_THEMES.map(renderThemeBtn).join('') + '</div>' +
       '<div class="kb-mode-bar">' +
         '<span>Appearance</span>' +
         '<div class="kb-mode-pills">' +
@@ -2742,6 +2730,8 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
       const id = opt.dataset.themeId;
       setTheme(id, true, true);
       markActive();
+      const meta = THEMES.find((t) => t.id === id);
+      if (window.showToast && meta) window.showToast(meta.name + ' · ' + meta.emoji, '🎨');
     });
   }
 
@@ -4064,6 +4054,120 @@ public class Main {
     }
   };
 
+  // Columns: label, type, background, bar, text, muted, accent, ok, error, then syntax colours
+  // keyword, control, type, function, string, number, constant, property, annotation, comment,
+  // operator, and three bracket-pair colours.
+  const EDITOR_THEMES = {
+    'vscode-dark': ['VS Code Dark+', 'dark', '#1e1e1e', '#252526', '#d4d4d4', '#8b8b8b', '#4fc1ff', '#89d185', '#f48771', '#569cd6', '#c586c0', '#4ec9b0', '#dcdcaa', '#ce9178', '#b5cea8', '#4fc1ff', '#9cdcfe', '#d7ba7d', '#6a9955', '#d4d4d4', '#ffd700', '#da70d6', '#179fff'],
+    'one-dark': ['One Dark Pro', 'dark', '#282c34', '#21252b', '#abb2bf', '#7f848e', '#61afef', '#98c379', '#e06c75', '#c678dd', '#c678dd', '#e5c07b', '#61afef', '#98c379', '#d19a66', '#d19a66', '#e06c75', '#e5c07b', '#7f848e', '#56b6c2', '#e5c07b', '#c678dd', '#56b6c2'],
+    'dracula': ['Dracula', 'dark', '#282a36', '#21222c', '#f8f8f2', '#7b8bbd', '#bd93f9', '#50fa7b', '#ff6e6e', '#ff79c6', '#ff79c6', '#8be9fd', '#50fa7b', '#f1fa8c', '#bd93f9', '#bd93f9', '#ffb86c', '#50fa7b', '#7b8bbd', '#ff79c6', '#f8f8f2', '#ff79c6', '#8be9fd'],
+    'github-dark': ['GitHub Dark', 'dark', '#0d1117', '#161b22', '#e6edf3', '#8b949e', '#79c0ff', '#3fb950', '#ff7b72', '#ff7b72', '#ff7b72', '#ffa657', '#d2a8ff', '#a5d6ff', '#79c0ff', '#79c0ff', '#79c0ff', '#ffa657', '#8b949e', '#ff7b72', '#79c0ff', '#56d364', '#e3b341'],
+    'monokai': ['Monokai Pro', 'dark', '#2d2a2e', '#221f22', '#fcfcfa', '#939293', '#78dce8', '#a9dc76', '#ff6188', '#ff6188', '#ff6188', '#78dce8', '#a9dc76', '#ffd866', '#ab9df2', '#ab9df2', '#fc9867', '#78dce8', '#939293', '#ff6188', '#ffd866', '#ff6188', '#78dce8'],
+    'night-owl': ['Night Owl', 'dark', '#011627', '#010e1a', '#d6deeb', '#6b8aa3', '#82aaff', '#addb67', '#ef5350', '#c792ea', '#c792ea', '#ffcb8b', '#82aaff', '#ecc48d', '#f78c6c', '#82aaff', '#7fdbca', '#ffcb8b', '#6f8b8b', '#7fdbca', '#ffd700', '#da70d6', '#179fff'],
+    'tokyo-night': ['Tokyo Night', 'dark', '#1a1b26', '#16161e', '#c0caf5', '#737aa2', '#7aa2f7', '#9ece6a', '#f7768e', '#bb9af7', '#bb9af7', '#2ac3de', '#7aa2f7', '#9ece6a', '#ff9e64', '#ff9e64', '#73daca', '#e0af68', '#737aa2', '#89ddff', '#7aa2f7', '#bb9af7', '#7dcfff'],
+    'catppuccin-mocha': ['Catppuccin Mocha', 'dark', '#1e1e2e', '#181825', '#cdd6f4', '#7f849c', '#89b4fa', '#a6e3a1', '#f38ba8', '#cba6f7', '#cba6f7', '#f9e2af', '#89b4fa', '#a6e3a1', '#fab387', '#fab387', '#b4befe', '#f9e2af', '#7f849c', '#89dceb', '#f38ba8', '#f9e2af', '#74c7ec'],
+    'darcula': ['IntelliJ Darcula', 'dark', '#2b2b2b', '#313335', '#a9b7c6', '#808080', '#6897bb', '#59a869', '#ff6b68', '#cc7832', '#cc7832', '#a9b7c6', '#ffc66d', '#6a8759', '#6897bb', '#9876aa', '#9876aa', '#bbb529', '#808080', '#a9b7c6', '#e8bf6a', '#cc7832', '#6897bb'],
+    'nord': ['Nord', 'dark', '#2e3440', '#292e39', '#d8dee9', '#7b88a1', '#88c0d0', '#a3be8c', '#e5808a', '#81a1c1', '#81a1c1', '#8fbcbb', '#88c0d0', '#a3be8c', '#b48ead', '#b48ead', '#d8dee9', '#d08770', '#7b88a1', '#81a1c1', '#ebcb8b', '#b48ead', '#88c0d0'],
+    'gruvbox-dark': ['Gruvbox Dark', 'dark', '#282828', '#1d2021', '#ebdbb2', '#928374', '#83a598', '#b8bb26', '#fb4934', '#fb4934', '#fb4934', '#fabd2f', '#8ec07c', '#b8bb26', '#d3869b', '#d3869b', '#83a598', '#fe8019', '#928374', '#fe8019', '#fabd2f', '#d3869b', '#83a598'],
+    'solarized-dark': ['Solarized Dark', 'dark', '#002b36', '#073642', '#93a1a1', '#657b83', '#268bd2', '#859900', '#ff5f5b', '#859900', '#859900', '#b58900', '#268bd2', '#2aa198', '#e0559a', '#e0559a', '#268bd2', '#e0662f', '#657b83', '#859900', '#b58900', '#d33682', '#268bd2'],
+    'github-light': ['GitHub Light', 'light', '#ffffff', '#f6f8fa', '#1f2328', '#6e7781', '#0969da', '#1a7f37', '#cf222e', '#cf222e', '#cf222e', '#953800', '#8250df', '#0a3069', '#0550ae', '#0550ae', '#0550ae', '#953800', '#6e7781', '#0550ae', '#0550ae', '#116329', '#953800'],
+    'vscode-light': ['VS Code Light+', 'light', '#ffffff', '#f3f3f3', '#1f1f1f', '#6e7681', '#005fb8', '#107c10', '#cd3131', '#0000ff', '#af00db', '#267f99', '#795e26', '#a31515', '#098658', '#0070c1', '#001080', '#267f99', '#008000', '#1f1f1f', '#0431fa', '#319331', '#7b3814'],
+    'intellij-light': ['IntelliJ Light', 'light', '#ffffff', '#f7f8fa', '#080808', '#767676', '#1750eb', '#067d17', '#d0021b', '#0033b3', '#0033b3', '#000000', '#00627a', '#067d17', '#1750eb', '#871094', '#871094', '#7a6a00', '#767676', '#080808', '#0033b3', '#00627a', '#871094'],
+    'one-light': ['One Light', 'light', '#fafafa', '#eaeaeb', '#383a42', '#7d7e85', '#4078f2', '#3d8b40', '#ca4034', '#a626a4', '#a626a4', '#986801', '#3a6fe0', '#3d8b40', '#986801', '#986801', '#ca4034', '#986801', '#7d7e85', '#0177a8', '#986801', '#a626a4', '#0177a8'],
+    'solarized-light': ['Solarized Light', 'light', '#fdf6e3', '#eee8d5', '#586e75', '#7b8a8b', '#1f74b3', '#687800', '#c22a27', '#687800', '#687800', '#8f6c00', '#1f74b3', '#1d7f78', '#c02f75', '#c02f75', '#1f74b3', '#b54113', '#7b8a8b', '#687800', '#8f6c00', '#c02f75', '#1f74b3'],
+    'catppuccin-latte': ['Catppuccin Latte', 'light', '#eff1f5', '#e6e9ef', '#4c4f69', '#6c6f85', '#1e66f5', '#2f7d1f', '#d20f39', '#8839ef', '#8839ef', '#a5670f', '#1e66f5', '#2f7d1f', '#c24a06', '#c24a06', '#5566d6', '#a5670f', '#6c6f85', '#0479a8', '#d20f39', '#a5670f', '#17808f'],
+    'gruvbox-light': ['Gruvbox Light', 'light', '#fbf1c7', '#f2e5bc', '#3c3836', '#7c6f64', '#076678', '#79740e', '#9d0006', '#9d0006', '#9d0006', '#8f5d0f', '#427b58', '#6c680d', '#8f3f71', '#8f3f71', '#076678', '#af3a03', '#7c6f64', '#af3a03', '#8f5d0f', '#8f3f71', '#076678']
+  };
+  const EDITOR_SYNTAX_KEYS = ['kw', 'kw-ctrl', 'type', 'fn', 'str', 'num', 'const', 'prop', 'anno', 'cmt', 'op', 'br0', 'br1', 'br2'];
+
+  function editorThemeVars(theme) {
+    const [, type, bg, bar, text, muted, accent, ok, error, ...syntax] = theme;
+    const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');
+    const ov = type === 'light' ? '20,24,32' : '255,255,255';
+    const vars = {
+      '--ed-bg': bg, '--ed-bar': bar,
+      '--bg-rgb': rgb(bg), '--panel-rgb': rgb(bar), '--ov-rgb': ov, '--line': 'rgba(' + ov + ',0.12)',
+      '--t1': text, '--t2': text, '--t3': muted, '--strong': text, '--muted': muted,
+      '--blue': accent, '--blue-rgb': rgb(accent), '--green': ok, '--green-rgb': rgb(ok),
+      '--err': error, '--warn': syntax[2]
+    };
+    EDITOR_SYNTAX_KEYS.forEach((key, i) => { vars['--ed-' + key] = syntax[i]; });
+    return vars;
+  }
+
+  function editorThemeOptions() {
+    return ['dark', 'light'].map((type) => '<optgroup label="' + (type === 'dark' ? 'Dark themes' : 'Light themes') + '">' +
+      Object.entries(EDITOR_THEMES).filter(([, t]) => t[1] === type)
+        .map(([id, t]) => '<option value="' + id + '">' + t[0] + '</option>').join('') + '</optgroup>').join('');
+  }
+
+  // Official language logos (from the Devicon set) and toolbar line icons.
+  const LANG_LOGOS = {
+    python: '<svg class="comp-logo" viewBox="12 10 104 106" aria-hidden="true"><linearGradient id="comp-py-a" gradientUnits="userSpaceOnUse" x1="70.252" y1="1237.476" x2="170.659" y2="1151.089" gradientTransform="matrix(.563 0 0 -.568 -29.215 707.817)"><stop offset="0" stop-color="#5A9FD4"/><stop offset="1" stop-color="#306998"/></linearGradient><linearGradient id="comp-py-b" gradientUnits="userSpaceOnUse" x1="209.474" y1="1098.811" x2="173.62" y2="1149.537" gradientTransform="matrix(.563 0 0 -.568 -29.215 707.817)"><stop offset="0" stop-color="#FFD43B"/><stop offset="1" stop-color="#FFE873"/></linearGradient><path fill="url(#comp-py-a)" d="M63.391 1.988c-4.222.02-8.252.379-11.8 1.007-10.45 1.846-12.346 5.71-12.346 12.837v9.411h24.693v3.137H29.977c-7.176 0-13.46 4.313-15.426 12.521-2.268 9.405-2.368 15.275 0 25.096 1.755 7.311 5.947 12.519 13.124 12.519h8.491V67.234c0-8.151 7.051-15.34 15.426-15.34h24.665c6.866 0 12.346-5.654 12.346-12.548V15.833c0-6.693-5.646-11.72-12.346-12.837-4.244-.706-8.645-1.027-12.866-1.008zM50.037 9.557c2.55 0 4.634 2.117 4.634 4.721 0 2.593-2.083 4.69-4.634 4.69-2.56 0-4.633-2.097-4.633-4.69-.001-2.604 2.073-4.721 4.633-4.721z" transform="translate(0 10.26)"/><path fill="url(#comp-py-b)" d="M91.682 28.38v10.966c0 8.5-7.208 15.655-15.426 15.655H51.591c-6.756 0-12.346 5.783-12.346 12.549v23.515c0 6.691 5.818 10.628 12.346 12.547 7.816 2.297 15.312 2.713 24.665 0 6.216-1.801 12.346-5.423 12.346-12.547v-9.412H63.938v-3.138h37.012c7.176 0 9.852-5.005 12.348-12.519 2.578-7.735 2.467-15.174 0-25.096-1.774-7.145-5.161-12.521-12.348-12.521h-9.268zM77.809 87.927c2.561 0 4.634 2.097 4.634 4.692 0 2.602-2.074 4.719-4.634 4.719-2.55 0-4.633-2.117-4.633-4.719 0-2.595 2.083-4.692 4.633-4.692z" transform="translate(0 10.26)"/></svg>',
+    javascript: '<svg class="comp-logo" viewBox="0 0 128 128" aria-hidden="true"><path fill="#F0DB4F" d="M1.408 1.408h125.184v125.185H1.408z"/><path fill="#323330" d="M116.347 96.736c-.917-5.711-4.641-10.508-15.672-14.981-3.832-1.761-8.104-3.022-9.377-5.926-.452-1.69-.512-2.642-.226-3.665.821-3.32 4.784-4.355 7.925-3.403 2.023.678 3.938 2.237 5.093 4.724 5.402-3.498 5.391-3.475 9.163-5.879-1.381-2.141-2.118-3.129-3.022-4.045-3.249-3.629-7.676-5.498-14.756-5.355l-3.688.477c-3.534.893-6.902 2.748-8.877 5.235-5.926 6.724-4.236 18.492 2.975 23.335 7.104 5.332 17.54 6.545 18.873 11.531 1.297 6.104-4.486 8.08-10.234 7.378-4.236-.881-6.592-3.034-9.139-6.949-4.688 2.713-4.688 2.713-9.508 5.485 1.143 2.499 2.344 3.63 4.26 5.795 9.068 9.198 31.76 8.746 35.83-5.176.165-.478 1.261-3.666.38-8.581zM69.462 58.943H57.753l-.048 30.272c0 6.438.333 12.34-.714 14.149-1.713 3.558-6.152 3.117-8.175 2.427-2.059-1.012-3.106-2.451-4.319-4.485-.333-.584-.583-1.036-.667-1.071l-9.52 5.83c1.583 3.249 3.915 6.069 6.902 7.901 4.462 2.678 10.459 3.499 16.731 2.059 4.082-1.189 7.604-3.652 9.448-7.401 2.666-4.915 2.094-10.864 2.07-17.444.06-10.735.001-21.468.001-32.237z"/></svg>',
+    java: '<svg class="comp-logo" viewBox="0 0 128 128" aria-hidden="true"><path fill="#0074BD" d="M47.617 98.12s-4.767 2.774 3.397 3.71c9.892 1.13 14.947.968 25.845-1.092 0 0 2.871 1.795 6.873 3.351-24.439 10.47-55.308-.607-36.115-5.969zm-2.988-13.665s-5.348 3.959 2.823 4.805c10.567 1.091 18.91 1.18 33.354-1.6 0 0 1.993 2.025 5.132 3.131-29.542 8.64-62.446.68-41.309-6.336z"/><path fill="#EA2D2E" d="M69.802 61.271c6.025 6.935-1.58 13.17-1.58 13.17s15.289-7.891 8.269-17.777c-6.559-9.215-11.587-13.792 15.635-29.58 0 .001-42.731 10.67-22.324 34.187z"/><path fill="#0074BD" d="M102.123 108.229s3.529 2.91-3.888 5.159c-14.102 4.272-58.706 5.56-71.094.171-4.451-1.938 3.899-4.625 6.526-5.192 2.739-.593 4.303-.485 4.303-.485-4.953-3.487-32.013 6.85-13.743 9.815 49.821 8.076 90.817-3.637 77.896-9.468zM49.912 70.294s-22.686 5.389-8.033 7.348c6.188.828 18.518.638 30.011-.326 9.39-.789 18.813-2.474 18.813-2.474s-3.308 1.419-5.704 3.053c-23.042 6.061-67.544 3.238-54.731-2.958 10.832-5.239 19.644-4.643 19.644-4.643zm40.697 22.747c23.421-12.167 12.591-23.86 5.032-22.285-1.848.385-2.677.72-2.677.72s.688-1.079 2-1.543c14.953-5.255 26.451 15.503-4.823 23.725 0-.002.359-.327.468-.617z"/><path fill="#EA2D2E" d="M76.491 1.587S89.459 14.563 64.188 34.51c-20.266 16.006-4.621 25.13-.007 35.559-11.831-10.673-20.509-20.07-14.688-28.815C58.041 28.42 81.722 22.195 76.491 1.587z"/><path fill="#0074BD" d="M52.214 126.021c22.476 1.437 57-.8 57.817-11.436 0 0-1.571 4.032-18.577 7.231-19.186 3.612-42.854 3.191-56.887.874 0 .001 2.875 2.381 17.647 3.331z"/></svg>'
+  };
+  const ICON_PATHS = {
+    run: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
+    debug: '<rect x="8" y="7" width="8" height="13" rx="4"/><path d="M19 8l-3 2M5 8l3 2M19 19l-3-2M5 19l3-2M20 14h-4M4 14h4M9.5 4l1.5 3M14.5 4L13 7"/>',
+    format: '<path d="M4 6h16M9 10h11M9 14h11M4 18h16"/>',
+    reset: '<path d="M3.5 12a8.5 8.5 0 1 0 2.8-6.3L3.5 8"/><path d="M3.5 3.5V8H8"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+    download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+    settings: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+    full: '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
+    exitFull: '<path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/>',
+    tab: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'
+  };
+  const icon = (name) => '<svg class="comp-ico" viewBox="0 0 24 24" aria-hidden="true">' + ICON_PATHS[name] + '</svg>';
+  const RUN_BTN_HTML = icon('run') + '<span class="comp-lbl">Run</span>';
+
+  // Standard formatters, fetched on first use: Prettier (JavaScript, Java) and Ruff (Python, Black style).
+  const FORMATTER_CDN = 'https://cdn.jsdelivr.net/npm';
+  const formatterPromises = {};
+
+  async function buildFormatter(lang) {
+    if (lang === 'python') {
+      const ruff = await import(FORMATTER_CDN + '/@wasm-fmt/ruff_fmt@0.17.7/web/+esm');
+      await ruff.default();
+      return async (src, tabWidth) => ruff.format(src, { indent_width: tabWidth });
+    }
+    const prettier = await import(FORMATTER_CDN + '/prettier@3.10.1/standalone/+esm');
+    if (lang === 'java') {
+      const java = await import(FORMATTER_CDN + '/prettier-plugin-java@2.12.0/+esm');
+      return async (src, tabWidth) => tightenJavaBlocks(
+        await prettier.format(src, { parser: 'java', plugins: [java.default], tabWidth, printWidth: 100 })
+      );
+    }
+    const [babel, estree] = await Promise.all([
+      import(FORMATTER_CDN + '/prettier@3.10.1/plugins/babel/+esm'),
+      import(FORMATTER_CDN + '/prettier@3.10.1/plugins/estree/+esm')
+    ]);
+    return (src, tabWidth) => prettier.format(src, { parser: 'babel', plugins: [babel.default, estree.default], tabWidth });
+  }
+
+  function loadFormatter(lang) {
+    if (!formatterPromises[lang]) {
+      formatterPromises[lang] = buildFormatter(lang).catch((err) => {
+        delete formatterPromises[lang];
+        throw err;
+      });
+    }
+    return formatterPromises[lang];
+  }
+
+  // prettier-plugin-java leaves an empty line after a type's opening brace.
+  function tightenJavaBlocks(src) {
+    let inTextBlock = false;
+    const out = [];
+    for (const line of src.split('\n')) {
+      if (!inTextBlock && !line && out.length && out[out.length - 1].endsWith('{')) continue;
+      if ((line.split('"""').length - 1) % 2) inTextBlock = !inTextBlock;
+      out.push(line);
+    }
+    return out.join('\n');
+  }
+
   let pyodidePromise = null;
   let wandboxJavaCompiler = null;
 
@@ -4285,25 +4389,26 @@ public class Main {
     modal.setAttribute('aria-hidden', isStandalone ? 'false' : 'true');
     modal.innerHTML = `
       <div class="compiler-backdrop" id="compBackdrop"></div>
-      <div class="compiler-dialog" role="dialog" aria-modal="${isStandalone ? 'false' : 'true'}" aria-labelledby="compTitle">
+      <div class="compiler-dialog" role="dialog" aria-modal="${isStandalone ? 'false' : 'true'}" aria-label="Live Compiler Studio">
         <div class="comp-topbar">
-          <div class="comp-brand">
-            ${isStandalone ? '<a class="comp-back-link" href="index.html" title="Return to Portfolio">← Portfolio</a>' : '<div class="window-dots"><i></i><i></i><i></i></div>'}
-            <span class="comp-title" id="compTitle">// LIVE COMPILER STUDIO</span>
+          ${isStandalone ? '<a class="comp-back-link" href="index.html" title="Return to Portfolio">←<span class="comp-lbl"> Portfolio</span></a>' : ''}
+          <div class="comp-group comp-langs" role="tablist" aria-label="Programming language">
+            <button class="comp-lang-btn active" type="button" data-lang="python" title="Python">${LANG_LOGOS.python}<span class="comp-lbl">Python</span></button>
+            <button class="comp-lang-btn" type="button" data-lang="javascript" title="JavaScript">${LANG_LOGOS.javascript}<span class="comp-lbl">JavaScript</span></button>
+            <button class="comp-lang-btn" type="button" data-lang="java" title="Java">${LANG_LOGOS.java}<span class="comp-lbl">Java</span></button>
           </div>
-          <div class="comp-langs" role="tablist" aria-label="Programming language">
-            <button class="comp-lang-btn active" type="button" data-lang="python">🐍 Python</button>
-            <button class="comp-lang-btn" type="button" data-lang="javascript">⚡ JavaScript</button>
-            <button class="comp-lang-btn" type="button" data-lang="java">☕ Java</button>
+          <span class="comp-break" aria-hidden="true"></span>
+          <div class="comp-group comp-run-group" role="group" aria-label="Run and debug">
+            <button class="comp-run-btn" id="compRunBtn" type="button" title="Run Code (Ctrl/Cmd + Enter)">${RUN_BTN_HTML}</button>
+            <button class="comp-tool-btn comp-auto-btn active" id="compAutoBtn" type="button" title="Auto-Compile is on: errors are checked while you type" aria-pressed="true"><span class="comp-switch" aria-hidden="true"></span><span class="comp-auto-text">Auto<span class="comp-lbl">-Compile</span></span></button>
+            <button class="comp-tool-btn" id="compDebugBtn" type="button" title="Debug: step through your code (F9)">${icon('debug')}<span class="comp-lbl">Debug</span></button>
           </div>
-          <div class="comp-controls">
-            <button class="comp-run-btn" id="compRunBtn" type="button" title="Run Code (Ctrl/Cmd + Enter)"><span>▶</span> Run Code</button>
-            <button class="comp-tool-btn comp-auto-btn active" id="compAutoBtn" type="button" title="Continuously check & highlight compile errors while typing" aria-pressed="true">⚡ Auto-Compile: ON</button>
-            <button class="comp-tool-btn" id="compFormatBtn" type="button" title="Format & align code (Shift+Alt+F)">✨ Format</button>
-            <button class="comp-tool-btn" id="compResetBtn" type="button" title="Reset starter template">↻ Reset</button>
-            <button class="comp-tool-btn" id="compCopyBtn" type="button" title="Copy editor code">📋 Copy</button>
+          <div class="comp-group comp-tool-group" role="group" aria-label="Editor tools">
+            <button class="comp-tool-btn" id="compFormatBtn" type="button" title="Format code (Shift+Alt+F)">${icon('format')}<span class="comp-lbl">Format</span></button>
+            <button class="comp-tool-btn" id="compResetBtn" type="button" title="Reset starter template">${icon('reset')}<span class="comp-lbl">Reset</span></button>
+            <button class="comp-tool-btn" id="compCopyBtn" type="button" title="Copy editor code">${icon('copy')}<span class="comp-lbl">Copy</span></button>
             <div class="comp-pop-wrap" id="compDlWrap">
-              <button class="comp-tool-btn" id="compDownloadBtn" type="button" title="Download code with custom filename">⬇ Download</button>
+              <button class="comp-tool-btn" id="compDownloadBtn" type="button" title="Download code with custom filename">${icon('download')}<span class="comp-lbl">Download</span></button>
               <form class="comp-inline-pop comp-dl-pop" id="compDlPop" hidden>
                 <label class="comp-pop-label" for="compDlName">File name</label>
                 <div class="comp-pop-row">
@@ -4313,10 +4418,10 @@ public class Main {
               </form>
             </div>
             <div class="comp-pop-wrap" id="compSetWrap">
-              <button class="comp-tool-btn" id="compSetBtn" type="button" title="Editor font, theme, ligatures, tab size & wrap settings" aria-expanded="false">⚙ Editor</button>
+              <button class="comp-tool-btn" id="compSetBtn" type="button" title="Preferences: editor theme, font, tab size and wrap" aria-expanded="false">${icon('settings')}<span class="comp-lbl">Preferences</span></button>
               <div class="comp-inline-pop comp-settings-pop" id="compSetPop" hidden>
                 <div class="comp-set-head">
-                  <span class="comp-set-title">// EDITOR SETTINGS</span>
+                  <span class="comp-set-title">EDITOR SETTINGS</span>
                   <button type="button" class="comp-set-reset" id="compSetReset">Reset</button>
                 </div>
                 <div class="comp-set-grid">
@@ -4351,12 +4456,8 @@ public class Main {
                   <label class="comp-set-field">
                     <span class="comp-pop-label">Color Theme</span>
                     <select class="comp-set-select" id="compPrefTheme">
-                      <option value="auto">Match Site</option>
-                      <option value="vscode-dark">VS Code Dark+</option>
-                      <option value="dracula">Dracula Pro</option>
-                      <option value="one-dark">One Dark</option>
-                      <option value="monokai">Monokai Pro</option>
-                      <option value="github-light">GitHub Light</option>
+                      <option value="auto">Match Site (Default)</option>
+                      ${editorThemeOptions()}
                     </select>
                   </label>
                   <label class="comp-set-field">
@@ -4377,10 +4478,12 @@ public class Main {
                 </div>
               </div>
             </div>
-            ${isStandalone ? '' : '<button class="comp-tool-btn comp-win-btn" id="compMaxBtn" type="button" title="Toggle full browser window" aria-pressed="false">⛶ Full</button>'}
-            ${isStandalone ? '' : '<button class="comp-tool-btn comp-win-btn" id="compTabBtn" type="button" title="Open compiler in a dedicated new browser tab">↗ Tab</button>'}
-            ${isStandalone ? '' : '<button class="comp-close-btn" id="compCloseBtn" type="button" aria-label="Close compiler">&times;</button>'}
           </div>
+          ${isStandalone ? '' : `<div class="comp-group comp-win-group" role="group" aria-label="Window">
+            <button class="comp-tool-btn comp-win-btn" id="compTabBtn" type="button" title="Open compiler in a new browser tab">${icon('tab')}<span class="comp-lbl">Tab</span></button>
+            <button class="comp-tool-btn comp-win-btn" id="compMaxBtn" type="button" title="Expand to full browser window" aria-pressed="false">${icon('full')}<span class="comp-lbl">Full</span></button>
+            <button class="comp-close-btn" id="compCloseBtn" type="button" aria-label="Close compiler" title="Close compiler">&times;</button>
+          </div>`}
         </div>
         <div class="comp-subbar">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0">
@@ -4441,7 +4544,7 @@ public class Main {
                   <button class="comp-tool-btn" id="compClearBtn" type="button" style="padding:3px 8px;font-size:8.5px">Clear</button>
                 </div>
               </div>
-              <div class="comp-output" id="compOutput" aria-live="polite"><span class="comp-line-mute">Write Python, JavaScript, or Java and press "▶ Run Code" (or Ctrl+Enter).</span></div>
+              <div class="comp-output" id="compOutput" aria-live="polite"><span class="comp-line-mute">Write Python, JavaScript, or Java and press Run (or Ctrl+Enter).</span></div>
             </div>
           </div>
         </div>
@@ -4609,8 +4712,17 @@ public class Main {
       pane.style.setProperty('--comp-font', fontCss);
       pane.style.setProperty('--comp-size', prefs.fontSize || '12.5px');
       pane.style.setProperty('--comp-weight', prefs.fontWeight || '500');
-      if (prefs.editorTheme && prefs.editorTheme !== 'auto') stageEl.setAttribute('data-comp-theme', prefs.editorTheme);
-      else stageEl.removeAttribute('data-comp-theme');
+      const theme = EDITOR_THEMES[prefs.editorTheme];
+      if (!theme) prefs.editorTheme = 'auto';
+      Object.keys(editorThemeVars(EDITOR_THEMES.dracula)).forEach((name) => pane.style.removeProperty(name));
+      if (theme) {
+        Object.entries(editorThemeVars(theme)).forEach(([name, value]) => pane.style.setProperty(name, value));
+        pane.setAttribute('data-comp-theme', prefs.editorTheme);
+        pane.setAttribute('data-comp-type', theme[1]);
+      } else {
+        pane.removeAttribute('data-comp-theme');
+        pane.removeAttribute('data-comp-type');
+      }
       stageEl.classList.toggle('ligatures-on', Boolean(prefs.ligatures));
       stageEl.classList.toggle('wrap-on', Boolean(prefs.wordWrap));
       stageEl.classList.toggle('no-guides', !prefs.indentGuides);
@@ -5050,113 +5162,73 @@ public class Main {
       highlightEl.scrollLeft = codeEl.scrollLeft;
     }
 
-    function formatCode(src, lang) {
-      const normalized = src.replace(/\r\n/g, '\n');
-      const indentUnit = ' '.repeat(getIndentSize(lang));
-      if (lang === 'python') {
-        const lines = normalized.split('\n').map((l) => l.replace(/\t/g, indentUnit).replace(/\s+$/, ''));
-        const out = [];
-        let blanks = 0;
-        for (const l of lines) {
-          if (!l.trim()) {
-            blanks++;
-            if (blanks <= 2 && out.length) out.push('');
-          } else {
-            blanks = 0;
-            out.push(l);
-          }
-        }
-        while (out.length && !out[out.length - 1]) out.pop();
-        return out.join('\n') + '\n';
+    // Position of the caret counted in non-space characters, so it survives re-indentation.
+    function caretAfterFormat(before, caret, after) {
+      let count = before.slice(0, caret).replace(/\s/g, '').length;
+      let i = 0;
+      while (i < after.length && count > 0) {
+        if (!/\s/.test(after[i])) count--;
+        i++;
       }
+      return i;
+    }
 
-      let expanded = '';
-      let q = '';
-      let paren = 0;
-      let blockCmt = false;
-      let lineCmt = false;
-      for (let i = 0; i < normalized.length; i++) {
-        const c = normalized[i];
-        const nx = normalized[i + 1];
-        if (c === '\n') { lineCmt = false; expanded += '\n'; continue; }
-        if (lineCmt) { expanded += c; continue; }
-        if (blockCmt) {
-          expanded += c;
-          if (c === '*' && nx === '/') { expanded += '/'; blockCmt = false; i++; }
-          continue;
+    // Inserted as a typed edit so Ctrl/Cmd+Z can undo it.
+    function replaceEditorText(next) {
+      const prev = codeEl.value;
+      const caret = caretAfterFormat(prev, codeEl.selectionStart, next);
+      const top = codeEl.scrollTop;
+      codeEl.focus();
+      codeEl.select();
+      if (!document.execCommand('insertText', false, next) || codeEl.value !== next) codeEl.value = next;
+      codeEl.selectionStart = codeEl.selectionEnd = caret;
+      codeEl.scrollTop = top;
+      buffers[activeLang] = codeEl.value;
+      hideSuggest();
+      updateGutter();
+      scheduleLiveDiagnostics();
+    }
+
+    let formatting = false;
+    async function formatActiveEditor() {
+      if (formatting || !codeEl.value.trim()) return;
+      formatting = true;
+      formatBtn.disabled = true;
+      formatBtn.classList.add('busy');
+      const lang = activeLang;
+      const src = codeEl.value;
+      const file = getActiveFileName();
+      const toast = (message, icon) => { if (window.showToast) window.showToast(message, icon); };
+      try {
+        let format;
+        try {
+          format = await loadFormatter(lang);
+        } catch (err) {
+          console.error(err);
+          toast('Could not load the formatter. Check your connection and try again.', '⚠');
+          return;
         }
-        if (q) {
-          expanded += c;
-          if (c === '\\' && i + 1 < normalized.length) { expanded += normalized[++i]; continue; }
-          if (c === q) q = '';
-          continue;
+        let next;
+        try {
+          next = await format(src.replace(/\r\n/g, '\n'), getIndentSize(lang));
+        } catch (err) {
+          const line = err && err.loc && err.loc.start && err.loc.start.line;
+          toast('Not formatted: fix the syntax error' + (line ? ' on line ' + line : '') + ' first', '⚠');
+          return;
         }
-        if (c === '/' && nx === '/') { lineCmt = true; expanded += '//'; i++; continue; }
-        if (c === '/' && nx === '*') { blockCmt = true; expanded += '/*'; i++; continue; }
-        if (c === '"' || c === "'" || c === '`') { q = c; expanded += c; continue; }
-        if (c === '(') paren++;
-        else if (c === ')') paren = Math.max(0, paren - 1);
-        if (c === '{') {
-          expanded += '{\n';
-          continue;
+        // The user may have typed or switched file while the formatter was loading.
+        if (codeEl.value !== src || activeLang !== lang || getActiveFileName() !== file) return;
+        if (next === src) {
+          toast(file + ' is already formatted', '✓');
+          return;
         }
-        if (c === '}' && nx && nx !== '\n' && nx !== ';' && nx !== ',' && nx !== ')') {
-          expanded += '}\n';
-          continue;
-        }
-        if (c === ';' && paren === 0 && nx && nx !== '\n') {
-          expanded += ';\n';
-          continue;
-        }
-        expanded += c;
+        replaceEditorText(next);
+        toast('Formatted ' + file + ' ✨', '✓');
+      } finally {
+        formatting = false;
+        formatBtn.disabled = false;
+        formatBtn.classList.remove('busy');
       }
-
-      const rawLines = expanded.split('\n');
-      const out = [];
-      let depth = 0;
-      let blanks = 0;
-      let inBlockComment = false;
-
-      for (let raw of rawLines) {
-        let trimmed = raw
-          .trim()
-          .replace(/\)\s*\{/g, ') {')
-          .replace(/\b(if|for|while|switch|catch)\s*\(/g, '$1 (')
-          .replace(/\belse\s*\{/g, 'else {');
-        if (!trimmed) {
-          blanks++;
-          if (blanks <= 1 && out.length) out.push('');
-          continue;
-        }
-        blanks = 0;
-
-        let leadingClose = 0;
-        for (let k = 0; k < trimmed.length && trimmed[k] === '}'; k++) leadingClose++;
-        const lineDepth = Math.max(0, depth - leadingClose);
-        out.push(indentUnit.repeat(lineDepth) + trimmed);
-
-        let quote = '';
-        for (let i = 0; i < trimmed.length; i++) {
-          const c = trimmed[i];
-          const nx = trimmed[i + 1];
-          if (inBlockComment) {
-            if (c === '*' && nx === '/') { inBlockComment = false; i++; }
-            continue;
-          }
-          if (quote) {
-            if (c === '\\') { i++; continue; }
-            if (c === quote) quote = '';
-            continue;
-          }
-          if (c === '/' && nx === '/') break;
-          if (c === '/' && nx === '*') { inBlockComment = true; i++; continue; }
-          if (c === '"' || c === "'" || c === '`') { quote = c; continue; }
-          if (c === '{') depth++;
-          else if (c === '}') depth = Math.max(0, depth - 1);
-        }
-      }
-      while (out.length && !out[out.length - 1]) out.pop();
-      return out.join('\n') + '\n';
     }
 
     let errorLines = new Set();
@@ -5386,7 +5458,7 @@ public class Main {
       const localDiags = analyzeCodeLocal(codeSnapshot, langSnapshot, 0);
       if (localDiags.length) { applyDiagnostics(localDiags); return; }
       if (/while\s*\(\s*true\s*\)|while\s+True\b|for\s*\(\s*;\s*;/.test(codeSnapshot)) {
-        problemsEl.innerHTML = '<span class="comp-prob-mute">○ Auto-run skipped (loop detected) — press ▶ Run Code</span>';
+        problemsEl.innerHTML = '<span class="comp-prob-mute">○ Auto-run skipped (loop detected) — press Run</span>';
         return;
       }
       await execute(true);
@@ -5396,7 +5468,7 @@ public class Main {
       clearTimeout(lintTimer);
       clearTimeout(compileTimer);
       if (!autoCompile) {
-        problemsEl.innerHTML = '<span class="comp-prob-mute">○ Auto-Compile OFF · Press ▶ Run Code (or Ctrl+Enter)</span>';
+        problemsEl.innerHTML = '<span class="comp-prob-mute">○ Auto-Compile OFF · Press Run (or Ctrl+Enter)</span>';
         return;
       }
       const code = codeEl.value;
@@ -5870,11 +5942,9 @@ public class Main {
         updateGutter();
         return;
       }
-      if (e.shiftKey && e.altKey && e.key.toLowerCase() === 'f') {
+      if (e.shiftKey && e.altKey && (e.code === 'KeyF' || e.key.toLowerCase() === 'f')) {
         e.preventDefault();
-        codeEl.value = formatCode(codeEl.value, activeLang);
-        buffers[activeLang] = codeEl.value;
-        updateGutter();
+        formatActiveEditor();
         return;
       }
       const pairs = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
@@ -6000,8 +6070,9 @@ public class Main {
       if (!autoMode) {
         outEl.innerHTML = '';
         runBtn.disabled = true;
-        runBtn.innerHTML = '<span class="comp-spinner" aria-hidden="true"></span> Running...';
+        runBtn.innerHTML = '<span class="comp-spinner" aria-hidden="true"></span><span class="comp-lbl">Running...</span>';
         setStatus('◌ Running...', 'busy');
+        outEl.scrollIntoView({ block: 'nearest' });
       } else {
         setStatus('◌ Auto-compiling...', 'busy');
         applyDiagnostics([], 'Live compiling ' + getActiveFileName(lang) + '...');
@@ -6158,7 +6229,7 @@ public class Main {
       } finally {
         if (!autoMode) {
           runBtn.disabled = false;
-          runBtn.innerHTML = '<span>▶</span> Run Code';
+          runBtn.innerHTML = RUN_BTN_HTML;
         }
       }
     }
@@ -6190,25 +6261,19 @@ public class Main {
       clearTimeout(compileTimer);
       autoBtn.classList.toggle('active', autoCompile);
       autoBtn.setAttribute('aria-pressed', String(autoCompile));
-      autoBtn.textContent = autoCompile ? '⚡ Auto-Compile: ON' : '○ Auto-Compile: OFF';
+      autoBtn.title = autoCompile ? 'Auto-Compile is on: errors are checked while you type' : 'Auto-Compile is off: use Run';
       if (autoCompile) {
         if (window.showToast) window.showToast('Auto-Compile ON — live output & diagnostics enabled', '⚡');
         runBackgroundCompileCheck();
       } else {
         errorLines.clear();
         updateGutter();
-        problemsEl.innerHTML = '<span class="comp-prob-mute">○ Auto-Compile OFF · Manual Run Mode (click ▶ Run Code)</span>';
+        problemsEl.innerHTML = '<span class="comp-prob-mute">○ Auto-Compile OFF · Manual Run Mode (click Run)</span>';
         setStatus('● Manual Mode', '');
         if (window.showToast) window.showToast('Auto-Compile OFF — manual Run mode', '○');
       }
     });
-    formatBtn.addEventListener('click', () => {
-      codeEl.value = formatCode(codeEl.value, activeLang);
-      buffers[activeLang] = codeEl.value;
-      updateGutter();
-      scheduleLiveDiagnostics();
-      if (window.showToast) window.showToast('Formatted ' + getActiveFileName() + ' ✨', '✓');
-    });
+    formatBtn.addEventListener('click', formatActiveEditor);
     resetBtn.addEventListener('click', () => {
       const def = LANGS[activeLang];
       const fname = getActiveFileName();
@@ -6236,7 +6301,7 @@ public class Main {
         const isMax = modal.classList.toggle('maximized');
         maxBtn.classList.toggle('active', isMax);
         maxBtn.setAttribute('aria-pressed', String(isMax));
-        maxBtn.textContent = isMax ? '❐ Exit Full' : '⛶ Full';
+        maxBtn.innerHTML = icon(isMax ? 'exitFull' : 'full') + '<span class="comp-lbl">' + (isMax ? 'Exit Full' : 'Full') + '</span>';
         maxBtn.title = isMax ? 'Restore centered modal size' : 'Expand to full browser window';
         updateGutter();
       });
