@@ -2477,7 +2477,6 @@ window.ThemeColors = { green: '#a1f4c2', blue: '#8eb5ff', purple: '#c0a5ff', gre
     panel.querySelector('#msClose').addEventListener('click', close);
     panel.addEventListener('click', (e) => e.stopPropagation());
     document.addEventListener('click', (e) => {
-      if (box && box.contains(e.target)) return;
       if (panel.classList.contains('open')) close();
     });
     document.addEventListener('keydown', (e) => {
@@ -4392,10 +4391,13 @@ public class Main {
       <div class="compiler-dialog" role="dialog" aria-modal="${isStandalone ? 'false' : 'true'}" aria-label="Live Compiler Studio">
         <div class="comp-topbar">
           ${isStandalone ? '<a class="comp-back-link" href="index.html" title="Return to Portfolio">←<span class="comp-lbl"> Portfolio</span></a>' : ''}
-          <div class="comp-group comp-langs" role="tablist" aria-label="Programming language">
-            <button class="comp-lang-btn active" type="button" data-lang="python" title="Python">${LANG_LOGOS.python}<span class="comp-lbl">Python</span></button>
-            <button class="comp-lang-btn" type="button" data-lang="javascript" title="JavaScript">${LANG_LOGOS.javascript}<span class="comp-lbl">JavaScript</span></button>
-            <button class="comp-lang-btn" type="button" data-lang="java" title="Java">${LANG_LOGOS.java}<span class="comp-lbl">Java</span></button>
+          <div class="comp-group comp-langs comp-pop-wrap" id="compLangWrap">
+            <button class="comp-lang-toggle" id="compLangToggle" type="button" aria-haspopup="listbox" aria-expanded="false" title="Programming language"><span class="comp-lang-current" id="compLangCurrent">${LANG_LOGOS.java}<span class="comp-lang-name">Java</span></span><span class="comp-caret" aria-hidden="true">▾</span></button>
+            <div class="comp-lang-menu" id="compLangMenu" role="listbox" aria-label="Programming language" hidden>
+              <button class="comp-lang-btn" type="button" role="option" aria-selected="false" data-lang="python">${LANG_LOGOS.python}<span class="comp-lang-name">Python</span></button>
+              <button class="comp-lang-btn" type="button" role="option" aria-selected="false" data-lang="javascript">${LANG_LOGOS.javascript}<span class="comp-lang-name">JavaScript</span></button>
+              <button class="comp-lang-btn active" type="button" role="option" aria-selected="true" data-lang="java">${LANG_LOGOS.java}<span class="comp-lang-name">Java</span></button>
+            </div>
           </div>
           <span class="comp-break" aria-hidden="true"></span>
           <div class="comp-group comp-run-group" role="group" aria-label="Run and debug">
@@ -4426,6 +4428,16 @@ public class Main {
                 </div>
                 <div class="comp-set-grid">
                   <label class="comp-set-field full">
+                    <span class="comp-pop-label">Menu &amp; Console Text Size</span>
+                    <select class="comp-set-select" id="compPrefUi">
+                      <option value="0.9">Small (90%)</option>
+                      <option value="1">Default (100%)</option>
+                      <option value="1.15">Large (115%)</option>
+                      <option value="1.3">Extra large (130%)</option>
+                      <option value="1.5">Huge (150%)</option>
+                    </select>
+                  </label>
+                  <label class="comp-set-field full">
                     <span class="comp-pop-label">Font Family</span>
                     <select class="comp-set-select" id="compPrefFont">
                       <option value="jetbrains">JetBrains Mono</option>
@@ -4436,13 +4448,15 @@ public class Main {
                     </select>
                   </label>
                   <label class="comp-set-field">
-                    <span class="comp-pop-label">Font Size</span>
+                    <span class="comp-pop-label">Code Size</span>
                     <select class="comp-set-select" id="compPrefSize">
                       <option value="11px">11 px</option>
                       <option value="12.5px">12.5 px</option>
                       <option value="14px">14 px</option>
                       <option value="16px">16 px</option>
                       <option value="18px">18 px</option>
+                      <option value="20px">20 px</option>
+                      <option value="24px">24 px</option>
                     </select>
                   </label>
                   <label class="comp-set-field">
@@ -4527,21 +4541,27 @@ public class Main {
               <span>Ctrl+Enter Run · Shift+Enter New Line · Ctrl+/ Comment · Shift+Alt+F Format</span>
             </div>
           </div>
+          <div class="comp-splitter comp-split-main" id="compSplitMain" role="separator" tabindex="0" aria-label="Resize code and input/output" title="Drag to resize · double-click to reset"></div>
           <div class="comp-io-pane">
             <div class="comp-stdin-box">
               <div class="comp-pane-head">
                 <span>STDIN (INPUT)</span>
-                <span class="comp-line-mute" id="compApiToggle" style="cursor:pointer" title="Optional custom Java API endpoint">⚙️ API</span>
+                <div class="comp-pane-actions">
+                  <span class="comp-line-mute" id="compApiToggle" style="cursor:pointer" title="Optional custom Java API endpoint">⚙️ API</span>
+                  <button class="comp-min-btn" id="compMinInput" type="button"></button>
+                </div>
               </div>
               <textarea class="comp-stdin" id="compStdin" placeholder="Optional program input lines..."></textarea>
               <input class="comp-stdin" id="compCustomApi" type="url" placeholder="Optional custom Java API URL (leave empty for default)" style="display:none;min-height:32px" autocomplete="off">
             </div>
+            <div class="comp-splitter comp-split-io" id="compSplitIo" role="separator" tabindex="0" aria-label="Resize input and output" title="Drag to resize · double-click to reset"></div>
             <div class="comp-output-box">
               <div class="comp-pane-head">
                 <span>OUTPUT CONSOLE</span>
-                <div style="display:flex;align-items:center;gap:8px">
+                <div class="comp-pane-actions">
                   <span class="comp-status-pill" id="compStatus">● Ready</span>
                   <button class="comp-tool-btn" id="compClearBtn" type="button" style="padding:3px 8px;font-size:8.5px">Clear</button>
+                  <button class="comp-min-btn" id="compMinOutput" type="button"></button>
                 </div>
               </div>
               <div class="comp-output" id="compOutput" aria-live="polite"><span class="comp-line-mute">Write Python, JavaScript, or Java and press Run (or Ctrl+Enter).</span></div>
@@ -4577,6 +4597,7 @@ public class Main {
     const setResetBtn = modal.querySelector('#compSetReset');
     const prefFontEl = modal.querySelector('#compPrefFont');
     const prefSizeEl = modal.querySelector('#compPrefSize');
+    const prefUiEl = modal.querySelector('#compPrefUi');
     const prefWeightEl = modal.querySelector('#compPrefWeight');
     const prefThemeEl = modal.querySelector('#compPrefTheme');
     const prefTabEl = modal.querySelector('#compPrefTab');
@@ -4602,10 +4623,21 @@ public class Main {
     const verMenuEl = modal.querySelector('#compVerMenu');
     const badgeEl = modal.querySelector('#compEngineBadge');
     const langBtns = modal.querySelectorAll('.comp-lang-btn');
+    const langWrapEl = modal.querySelector('#compLangWrap');
+    const langToggleEl = modal.querySelector('#compLangToggle');
+    const langMenuEl = modal.querySelector('#compLangMenu');
+    const langCurrentEl = modal.querySelector('#compLangCurrent');
+    const dialogEl = modal.querySelector('.compiler-dialog');
+    const topbarEl = modal.querySelector('.comp-topbar');
     const apiToggle = modal.querySelector('#compApiToggle');
     const customApiEl = modal.querySelector('#compCustomApi');
+    const workspaceEl = modal.querySelector('.comp-workspace');
+    const panels = [
+      { key: 'minInput', name: 'input', cls: 'min-input', btn: modal.querySelector('#compMinInput'), box: modal.querySelector('.comp-stdin-box') },
+      { key: 'minOutput', name: 'output', cls: 'min-output', btn: modal.querySelector('#compMinOutput'), box: modal.querySelector('.comp-output-box') }
+    ];
 
-    let activeLang = 'python';
+    let activeLang = 'java';
     let editorReady = false;
     const versions = {
       python: LANGS.python.defaultVersion,
@@ -4642,7 +4674,7 @@ public class Main {
       java: LANGS.java.stdin
     };
 
-    let initialLang = 'python';
+    let initialLang = 'java';
     if (isStandalone) {
       try {
         const params = new URLSearchParams(window.location.search);
@@ -4662,7 +4694,6 @@ public class Main {
           }
           if (saved.stdinBuffers) Object.assign(stdinBuffers, saved.stdinBuffers);
           if (saved.versions) Object.assign(versions, saved.versions);
-          if (saved.lang && LANGS[saved.lang]) initialLang = saved.lang;
         }
         if (qLang && LANGS[qLang]) initialLang = qLang;
       } catch (_) {}
@@ -4686,6 +4717,7 @@ public class Main {
     const DEFAULT_PREFS = {
       fontFamily: 'jetbrains',
       fontSize: '12.5px',
+      uiScale: '1',
       fontWeight: '500',
       editorTheme: 'auto',
       tabSize: 'auto',
@@ -4693,7 +4725,12 @@ public class Main {
       wordWrap: false,
       lineNumbers: true,
       indentGuides: true,
-      autoPairs: true
+      autoPairs: true,
+      minInput: false,
+      minOutput: false,
+      ioWidth: null,
+      ioHeight: null,
+      inHeight: null
     };
     let prefs = Object.assign({}, DEFAULT_PREFS);
     try {
@@ -4706,7 +4743,162 @@ public class Main {
       return LANGS[lang || activeLang].indent || 4;
     }
 
+    const ioEl = modal.querySelector('.comp-io-pane');
+    const mainSplit = modal.querySelector('#compSplitMain');
+    const ioSplit = modal.querySelector('#compSplitIo');
+    const COLLAPSE_BELOW = 0.1; // Input/Output closes when released with the code above 90%.
+    const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+    function savePrefs() {
+      try { localStorage.setItem('compilerPrefs.v1', JSON.stringify(prefs)); } catch (_) {}
+    }
+
+    function applyPanels() {
+      panels.forEach(({ key, name, cls, btn }) => {
+        const min = Boolean(prefs[key]);
+        workspaceEl.classList.toggle(cls, min);
+        btn.textContent = min ? '+' : '\u2212';
+        btn.title = (min ? 'Restore ' : 'Minimize ') + name;
+        btn.setAttribute('aria-label', btn.title);
+        btn.setAttribute('aria-expanded', String(!min));
+      });
+      [[workspaceEl, '--comp-io-w', prefs.ioWidth], [workspaceEl, '--comp-io-h', prefs.ioHeight], [ioEl, '--comp-in-h', prefs.inHeight]]
+        .forEach(([el, name, share]) => {
+          if (share) el.style.setProperty(name, (share * 100).toFixed(2) + '%');
+          else el.style.removeProperty(name);
+        });
+      workspaceEl.classList.toggle('sized', Boolean(prefs.ioHeight));
+      ioEl.classList.toggle('sized-in', Boolean(prefs.inHeight));
+    }
+
+    function setPanelMinimized(panel, min) {
+      prefs[panel.key] = min;
+      applyPanels();
+      savePrefs();
+    }
+
+    panels.forEach((panel) => {
+      // The whole header restores a minimized panel; only the button minimizes it.
+      panel.box.querySelector('.comp-pane-head').addEventListener('click', (e) => {
+        if (e.target.closest('button') === panel.btn) setPanelMinimized(panel, !prefs[panel.key]);
+        else if (prefs[panel.key] && !e.target.closest('button')) setPanelMinimized(panel, false);
+      });
+    });
+
+    const sideBySide = () => {
+      const r = mainSplit.getBoundingClientRect();
+      return r.height > r.width;
+    };
+    let beforeResize = prefs;
+    const mainKey = () => (sideBySide() ? 'ioWidth' : 'ioHeight');
+    const ioShare = () => {
+      const io = ioEl.getBoundingClientRect();
+      const all = workspaceEl.getBoundingClientRect();
+      return sideBySide() ? io.width / all.width : io.height / all.height;
+    };
+
+    // While dragging, the panel follows the pointer. share = the part given to input/output.
+    function resizeMain(share) {
+      if (beforeResize.minInput && beforeResize.minOutput) prefs.minInput = prefs.minOutput = false;
+      prefs[mainKey()] = clamp(share, 0.02, 0.75);
+      applyPanels();
+    }
+
+    // On release, a sliver closes; the earlier size is kept for reopening.
+    function settleMain() {
+      const key = mainKey();
+      if (prefs[key] >= COLLAPSE_BELOW) return;
+      prefs.minInput = prefs.minOutput = true;
+      prefs[key] = beforeResize[key];
+      applyPanels();
+    }
+
+    function dragSplitter(el, begin, move, end) {
+      el.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        beforeResize = Object.assign({}, prefs);
+        const start = begin();
+        let moved = false;
+        const onMove = (ev) => {
+          const dx = ev.clientX - e.clientX;
+          const dy = ev.clientY - e.clientY;
+          if (!moved && !dx && !dy) return;
+          moved = true;
+          workspaceEl.classList.add('resizing');
+          move(dx, dy, start);
+        };
+        el.setPointerCapture(e.pointerId);
+        el.classList.add('dragging');
+        el.addEventListener('pointermove', onMove);
+        el.addEventListener('lostpointercapture', () => {
+          el.removeEventListener('pointermove', onMove);
+          el.classList.remove('dragging');
+          workspaceEl.classList.remove('resizing');
+          if (moved) end();
+          savePrefs();
+        }, { once: true });
+      });
+    }
+
+    dragSplitter(mainSplit, () => {
+      const all = workspaceEl.getBoundingClientRect();
+      return { share: ioShare(), size: sideBySide() ? all.width : all.height };
+    }, (dx, dy, start) => {
+      resizeMain(start.share - (sideBySide() ? dx : dy) / start.size);
+    }, settleMain);
+
+    const stdinBox = modal.querySelector('.comp-stdin-box');
+    dragSplitter(ioSplit, () => ({ input: stdinBox.getBoundingClientRect().height, all: ioEl.getBoundingClientRect().height }), (dx, dy, start) => {
+      prefs.minInput = prefs.minOutput = false;
+      prefs.inHeight = clamp((start.input + dy) / start.all, 0.04, 0.96);
+      applyPanels();
+    }, () => {
+      // Released with only its header showing: that panel is meant to be closed.
+      const head = stdinBox.querySelector('.comp-pane-head').getBoundingClientRect().height;
+      const edge = Math.max(COLLAPSE_BELOW, (head + 12) / ioEl.getBoundingClientRect().height);
+      const key = prefs.inHeight < edge ? 'minInput' : prefs.inHeight > 1 - edge ? 'minOutput' : '';
+      if (!key) return;
+      prefs[key] = true;
+      prefs.inHeight = beforeResize.inHeight;
+      applyPanels();
+    });
+
+    mainSplit.addEventListener('keydown', (e) => {
+      const side = sideBySide();
+      const dir = e.key === (side ? 'ArrowLeft' : 'ArrowUp') ? 1 : e.key === (side ? 'ArrowRight' : 'ArrowDown') ? -1 : 0;
+      if (!dir) return;
+      e.preventDefault();
+      const closed = prefs.minInput && prefs.minOutput;
+      if (closed && dir < 0) return;
+      beforeResize = Object.assign({}, prefs);
+      resizeMain(closed ? COLLAPSE_BELOW : ioShare() + dir * 0.03);
+      settleMain();
+      savePrefs();
+    });
+    ioSplit.addEventListener('keydown', (e) => {
+      const dir = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+      if (!dir) return;
+      e.preventDefault();
+      const share = modal.querySelector('.comp-stdin-box').getBoundingClientRect().height / ioEl.getBoundingClientRect().height;
+      prefs.minInput = prefs.minOutput = false;
+      prefs.inHeight = clamp(share + dir * 0.04, 0.15, 0.85);
+      applyPanels();
+      savePrefs();
+    });
+    mainSplit.addEventListener('dblclick', () => {
+      prefs.ioWidth = prefs.ioHeight = null;
+      applyPanels();
+      savePrefs();
+    });
+    ioSplit.addEventListener('dblclick', () => {
+      prefs.inHeight = null;
+      applyPanels();
+      savePrefs();
+    });
+
     function applyEditorPrefs() {
+      applyPanels();
       const pane = modal.querySelector('.comp-editor-pane');
       const fontCss = FONT_MAP[prefs.fontFamily] || FONT_MAP.jetbrains;
       pane.style.setProperty('--comp-font', fontCss);
@@ -4733,6 +4925,9 @@ public class Main {
 
       prefFontEl.value = prefs.fontFamily;
       prefSizeEl.value = prefs.fontSize;
+      prefUiEl.value = prefs.uiScale;
+      modal.style.setProperty('--comp-ui', prefs.uiScale);
+      fitLayout();
       prefWeightEl.value = prefs.fontWeight;
       prefThemeEl.value = prefs.editorTheme;
       prefTabEl.value = String(prefs.tabSize);
@@ -4741,13 +4936,14 @@ public class Main {
       prefGutterEl.checked = Boolean(prefs.lineNumbers);
       prefGuidesEl.checked = Boolean(prefs.indentGuides);
       prefPairsEl.checked = Boolean(prefs.autoPairs);
-      try { localStorage.setItem('compilerPrefs.v1', JSON.stringify(prefs)); } catch (_) {}
+      savePrefs();
       updateGutter();
     }
 
     [
       [prefFontEl, 'fontFamily', 'value'],
       [prefSizeEl, 'fontSize', 'value'],
+      [prefUiEl, 'uiScale', 'value'],
       [prefWeightEl, 'fontWeight', 'value'],
       [prefThemeEl, 'editorTheme', 'value'],
       [prefTabEl, 'tabSize', 'value'],
@@ -4977,8 +5173,12 @@ public class Main {
       const col = lines[ln].length;
       const lineH = parseFloat(getComputedStyle(codeEl).lineHeight) || 20.6;
       const chW = measureCharWidth();
-      const left = Math.min(Math.max(12, 16 + col * chW - codeEl.scrollLeft), Math.max(12, stageEl.clientWidth - 290));
-      const top = Math.min(Math.max(12, 14 + (ln + 1) * lineH - codeEl.scrollTop + 4), Math.max(12, stageEl.clientHeight - 180));
+      const wrapped = stageEl.classList.contains('wrap-on');
+      const lineEl = wrapped ? highlightEl.querySelectorAll('.comp-hl-line')[ln] : null;
+      const below = lineEl ? lineEl.offsetTop + lineEl.offsetHeight : 14 + (ln + 1) * lineH;
+      const x = wrapped ? 16 : 16 + col * chW - codeEl.scrollLeft;
+      const left = Math.min(Math.max(12, x), Math.max(12, stageEl.clientWidth - 290));
+      const top = Math.min(Math.max(12, below - codeEl.scrollTop + 4), Math.max(12, stageEl.clientHeight - 180));
       suggestEl.style.left = left + 'px';
       suggestEl.style.top = top + 'px';
       suggestEl.hidden = false;
@@ -5160,7 +5360,21 @@ public class Main {
       highlightEl.innerHTML = html;
       highlightEl.scrollTop = codeEl.scrollTop;
       highlightEl.scrollLeft = codeEl.scrollLeft;
+      syncGutterHeights();
     }
+
+    // A wrapped line is taller than one row, so its number has to be as tall.
+    function syncGutterHeights() {
+      if (!stageEl.classList.contains('wrap-on')) return;
+      const lineDivs = highlightEl.querySelectorAll('.comp-hl-line');
+      const numbers = gutterEl.querySelectorAll('.comp-g-ln');
+      if (lineDivs.length !== numbers.length) return;
+      const heights = Array.from(lineDivs, (el) => getComputedStyle(el).height);
+      numbers.forEach((el, i) => { el.style.height = heights[i]; });
+      gutterEl.scrollTop = codeEl.scrollTop;
+    }
+    if (window.ResizeObserver) new ResizeObserver(syncGutterHeights).observe(stageEl);
+    if (document.fonts) document.fonts.addEventListener('loadingdone', syncGutterHeights);
 
     // Position of the caret counted in non-space characters, so it survives re-indentation.
     function caretAfterFormat(before, caret, after) {
@@ -5786,7 +6000,14 @@ public class Main {
       }
       editorReady = true;
       activeLang = lang;
-      langBtns.forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
+      langBtns.forEach((b) => {
+        const on = b.dataset.lang === lang;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', String(on));
+        if (on) langCurrentEl.innerHTML = b.innerHTML;
+      });
+      closeLangMenu();
+      fitLayout();
       badgeEl.textContent = LANGS[lang].badge;
       renderFileTabs();
       renderVersions(lang);
@@ -5812,6 +6033,49 @@ public class Main {
     });
 
     langBtns.forEach((b) => b.addEventListener('click', () => switchLanguage(b.dataset.lang)));
+
+    function closeLangMenu() {
+      langMenuEl.hidden = true;
+      langToggleEl.setAttribute('aria-expanded', 'false');
+    }
+    langToggleEl.addEventListener('click', () => {
+      const willOpen = langMenuEl.hidden;
+      closeFilePops();
+      closeVerMenu();
+      langMenuEl.hidden = !willOpen;
+      langToggleEl.setAttribute('aria-expanded', String(willOpen));
+    });
+    // Capture phase: some toolbar buttons stop the click before it bubbles.
+    document.addEventListener('click', (e) => {
+      if (!langMenuEl.hidden && !langWrapEl.contains(e.target)) closeLangMenu();
+    }, true);
+
+    // Below this width the IDE stops reflowing and shrinks as a whole.
+    const MIN_IDE_WIDTH = 320;
+    // Toolbar layouts from roomiest to tightest, with the rows each may take.
+    const TOOLBAR_LEVELS = [['', 1], ['tb-icons', 1], ['tb-icons tb-mini', 1], ['tb-two', 2], ['tb-two tb-icons', 2], ['tb-two tb-icons tb-mini', 3], ['tb-two tb-icons tb-mini tb-tiny', 9]];
+
+    function toolbarRows() {
+      const rows = [];
+      for (const el of topbarEl.children) {
+        if (el.classList.contains('comp-break') || !el.offsetHeight) continue;
+        const middle = el.offsetTop + el.offsetHeight / 2;
+        if (!rows.some((y) => Math.abs(y - middle) < 14)) rows.push(middle);
+      }
+      return rows.length;
+    }
+
+    function fitLayout() {
+      if (!dialogEl.clientWidth) return;
+      modal.style.setProperty('--comp-fit', String(Math.min(1, dialogEl.clientWidth / MIN_IDE_WIDTH)));
+      for (const [level, maxRows] of TOOLBAR_LEVELS) {
+        topbarEl.className = ('comp-topbar ' + level).trim();
+        if (toolbarRows() <= maxRows && topbarEl.scrollWidth <= topbarEl.clientWidth) break;
+      }
+    }
+    if (window.ResizeObserver) new ResizeObserver(fitLayout).observe(dialogEl);
+    window.addEventListener('resize', fitLayout);
+    if (document.fonts) document.fonts.addEventListener('loadingdone', fitLayout);
 
     codeEl.addEventListener('input', () => {
       buffers[activeLang] = codeEl.value;
@@ -6068,6 +6332,7 @@ public class Main {
       const isStale = () => autoMode && (seq !== compileSeq || codeEl.value !== code || activeLang !== lang || !autoCompile);
 
       if (!autoMode) {
+        if (prefs.minOutput) setPanelMinimized(panels[1], false);
         outEl.innerHTML = '';
         runBtn.disabled = true;
         runBtn.innerHTML = '<span class="comp-spinner" aria-hidden="true"></span><span class="comp-lbl">Running...</span>';
@@ -6250,7 +6515,7 @@ public class Main {
 
     window.openLiveCompiler = openCompiler;
     triggers.forEach((btn) => {
-      btn.addEventListener('click', () => openCompiler(btn.dataset.lang || 'python'));
+      btn.addEventListener('click', () => openCompiler(btn.dataset.lang || 'java'));
     });
 
     runBtn.addEventListener('click', () => execute(false));
@@ -6303,6 +6568,7 @@ public class Main {
         maxBtn.setAttribute('aria-pressed', String(isMax));
         maxBtn.innerHTML = icon(isMax ? 'exitFull' : 'full') + '<span class="comp-lbl">' + (isMax ? 'Exit Full' : 'Full') + '</span>';
         maxBtn.title = isMax ? 'Restore centered modal size' : 'Expand to full browser window';
+        fitLayout();
         updateGutter();
       });
     }
@@ -6326,6 +6592,7 @@ public class Main {
     if (!isStandalone) backdrop.addEventListener('click', closeCompiler);
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (!langMenuEl.hidden) { closeLangMenu(); return; }
         if (!newFilePop.hidden || !dlPop.hidden || !setPop.hidden) { closeFilePops(); return; }
         if (!verMenuEl.hidden) { closeVerMenu(); return; }
         if (!isStandalone && modal.classList.contains('open')) closeCompiler();

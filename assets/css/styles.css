@@ -2594,7 +2594,7 @@ html[data-mode="light"] .comp-pop-save {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.28fr) minmax(260px, 0.72fr);
+  grid-template-columns: minmax(0, 1fr) 6px var(--comp-io-w, minmax(260px, 36%));
   grid-template-rows: minmax(0, 1fr);
 }
 .comp-editor-pane {
@@ -2602,7 +2602,6 @@ html[data-mode="light"] .comp-pop-save {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  border-right: 1px solid var(--line);
   background: rgba(var(--bg-rgb), 0.55);
 }
 .comp-editor-wrap {
@@ -3150,14 +3149,22 @@ html[data-mode="light"] .comp-editor-pane:not([data-comp-theme]) { --err: #c81e3
   background: rgba(var(--panel-rgb), 0.5);
 }
 .comp-stdin-box {
-  border-bottom: 1px solid var(--line);
   padding: 10px 14px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
+.comp-pane-head > span { white-space: nowrap; }
+.comp-pane-head > div { flex-wrap: wrap; }
+.comp-problems .comp-prob-mute {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .comp-pane-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -3169,7 +3176,7 @@ html[data-mode="light"] .comp-editor-pane:not([data-comp-theme]) { --err: #c81e3
   width: 100%;
   min-height: 52px;
   max-height: 92px;
-  resize: vertical;
+  resize: none;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: rgba(var(--bg-rgb), 0.7);
@@ -3189,6 +3196,7 @@ html[data-mode="light"] .comp-editor-pane:not([data-comp-theme]) { --err: #c81e3
   gap: 8px;
 }
 .comp-status-pill {
+  white-space: nowrap;
   font: 700 9px var(--mono);
   padding: 2px 8px;
   border-radius: 999px;
@@ -3225,34 +3233,186 @@ html[data-mode="light"] .comp-editor-pane:not([data-comp-theme]) { --err: #c81e3
   .header-ide-btn { padding: 0 9px; height: 34px; font-size: 9.5px; }
 }
 
-/* Toolbar by dialog width: labels in one row, then icons, then two rows. */
-.compiler-dialog { container: compiler / inline-size; }
-@container compiler (min-width: 940px) and (max-width: 1259px) {
-  .comp-tool-group .comp-lbl,
-  .comp-win-group .comp-lbl,
-  .comp-back-link .comp-lbl { display: none; }
+/* Toolbar layouts, picked by fitLayout() from the space actually available. */
+.comp-topbar.tb-icons .comp-tool-group .comp-lbl,
+.comp-topbar.tb-icons .comp-win-group .comp-lbl,
+.comp-topbar.tb-icons .comp-back-link .comp-lbl,
+.comp-topbar.tb-two .comp-back-link .comp-lbl,
+.comp-topbar.tb-mini .comp-auto-text .comp-lbl,
+.comp-topbar.tb-mini:not(.tb-two) #compDebugBtn .comp-lbl,
+.comp-topbar.tb-tiny #compDebugBtn .comp-lbl { display: none; }
+.comp-topbar.tb-two .comp-langs { order: 1; }
+.comp-topbar.tb-two .comp-win-group { order: 2; }
+.comp-topbar.tb-two .comp-break { display: block; order: 3; flex-basis: 100%; height: 0; margin-top: -6px; }
+.comp-topbar.tb-two .comp-run-group { order: 4; }
+.comp-topbar.tb-two .comp-tool-group { order: 5; }
+.comp-topbar.tb-two.tb-mini .comp-run-group,
+.comp-topbar.tb-two.tb-mini .comp-tool-group,
+.comp-topbar.tb-two.tb-mini .comp-run-group > *,
+.comp-topbar.tb-two.tb-mini .comp-tool-group > *,
+.comp-topbar.tb-two.tb-mini .comp-tool-group .comp-pop-wrap > button { flex: 1 1 auto; }
+
+/* Language dropdown */
+.comp-group .comp-lang-toggle,
+.comp-group .comp-lang-btn {
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  font: 700 10px var(--mono);
 }
-@container compiler (max-width: 939px) {
-  .comp-back-link .comp-lbl { display: none; }
-  .comp-langs { order: 1; }
-  .comp-win-group { order: 2; }
-  .comp-topbar .comp-break { display: block; order: 3; flex-basis: 100%; height: 0; margin-top: -6px; }
-  .comp-run-group { order: 4; }
-  .comp-tool-group { order: 5; }
+.comp-group .comp-lang-toggle {
+  padding: 0 9px;
+  gap: 8px;
+  background: rgba(var(--green-rgb), 0.16);
+  color: var(--green);
+  box-shadow: inset 0 0 0 1px rgba(var(--green-rgb), 0.35);
 }
-@container compiler (max-width: 759px) {
-  .comp-tool-group .comp-lbl,
-  .comp-win-group .comp-lbl { display: none; }
+.comp-lang-current { display: inline-flex; align-items: center; gap: 6px; }
+.comp-caret { font-size: 9px; }
+.comp-lang-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: max(100%, 150px);
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgb(var(--panel-rgb));
+  box-shadow: 0 16px 40px rgba(var(--shadow-rgb), 0.35);
 }
-@container compiler (max-width: 519px) {
-  .comp-lang-btn:not(.active) .comp-lbl,
-  .comp-auto-text .comp-lbl { display: none; }
-  .comp-lang-btn { padding: 0 8px; }
-  .comp-run-group,
-  .comp-tool-group { flex: 1 1 auto; }
-  .comp-run-group > *,
-  .comp-tool-group > * { flex: 1 1 auto; }
-  .comp-tool-group .comp-pop-wrap > button { flex: 1; }
+.comp-lang-menu[hidden] { display: none; }
+.comp-group .comp-lang-menu .comp-lang-btn { justify-content: flex-start; padding: 0 10px; }
+
+/* Draggable dividers */
+.comp-splitter {
+  position: relative;
+  flex: none;
+  background: var(--line);
+  touch-action: none;
+  user-select: none;
+}
+.comp-splitter::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 4px;
+  background: var(--muted);
+}
+.comp-splitter:hover,
+.comp-splitter:focus-visible,
+.comp-splitter.dragging { background: rgba(var(--green-rgb), 0.55); outline: none; }
+.comp-split-main { cursor: col-resize; }
+.comp-split-main::after { width: 2px; height: 28px; }
+.comp-split-io { height: 7px; cursor: row-resize; }
+.comp-split-io::after { width: 32px; height: 2px; }
+.comp-workspace.min-input.min-output .comp-split-io { display: none; }
+.comp-io-pane { overflow-x: hidden; }
+.comp-pane-head > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* While dragging, content is clipped like a drawer instead of reflowing at every pixel. */
+.comp-workspace.resizing .comp-io-pane { overflow: hidden; }
+.comp-workspace.resizing .comp-stdin-box,
+.comp-workspace.resizing .comp-output-box { min-width: 200px; }
+.comp-workspace:not(.min-input):not(.min-output) .comp-io-pane.sized-in .comp-stdin-box {
+  flex: 0 0 var(--comp-in-h);
+  min-height: 0;
+  overflow: hidden;
+}
+.comp-workspace:not(.min-input):not(.min-output) .comp-io-pane.sized-in textarea.comp-stdin {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+}
+
+/* Code scrollbars stay visible. The highlight layer is shrunk by the same amount so both scroll alike. */
+.comp-textarea { overflow: scroll; }
+@supports selector(::-webkit-scrollbar) {
+  .comp-textarea::-webkit-scrollbar { width: 12px; height: 12px; }
+  .comp-textarea::-webkit-scrollbar-track,
+  .comp-textarea::-webkit-scrollbar-corner { background: transparent; }
+  .comp-textarea::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 8px;
+    background: rgba(128, 128, 128, 0.6) padding-box;
+  }
+  .comp-textarea::-webkit-scrollbar-thumb:hover { background-color: rgba(128, 128, 128, 0.9); }
+  .comp-highlight { width: calc(100% - 12px); height: calc(100% - 12px); }
+  .comp-editor-pane .comp-gutter { padding-bottom: 40px; }
+}
+
+/* Minimizable input and output panels */
+.comp-pane-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.comp-min-btn {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--t2);
+  font: 700 13px/1 var(--mono);
+  cursor: pointer;
+}
+.comp-min-btn:hover,
+.comp-min-btn:focus-visible { color: var(--green); border-color: rgba(var(--green-rgb), 0.5); }
+.comp-workspace.min-input .comp-stdin-box .comp-stdin,
+.comp-workspace.min-input #compApiToggle,
+.comp-workspace.min-output .comp-output,
+.comp-workspace.min-output #compClearBtn { display: none !important; }
+.comp-workspace.min-input .comp-stdin-box .comp-pane-head,
+.comp-workspace.min-output .comp-output-box .comp-pane-head { cursor: pointer; }
+.comp-workspace.min-output .comp-output-box { flex: none; padding-bottom: 10px; }
+.comp-workspace.min-output:not(.min-input) .comp-stdin-box { flex: 1; min-height: 0; }
+.comp-workspace.min-output:not(.min-input) textarea.comp-stdin { flex: 1; max-height: none; resize: none; }
+.comp-workspace.min-input.min-output .comp-io-pane { flex: 0 0 auto; }
+.comp-workspace.min-input.min-output .comp-stdin-box { border-bottom: 1px solid var(--line); }
+
+/* Both minimized beside the editor: the column shrinks to a rail */
+@media (min-width: 901px) and (min-height: 561px), (max-height: 560px) and (min-width: 600px) {
+  .comp-workspace.min-input.min-output { grid-template-columns: minmax(0, 1fr) 6px auto; }
+  .comp-workspace.min-input.min-output .comp-stdin-box,
+  .comp-workspace.min-input.min-output .comp-output-box { padding: 10px 6px; }
+  .comp-workspace.min-input.min-output .comp-pane-head,
+  .comp-workspace.min-input.min-output .comp-pane-actions { flex-direction: column; flex-wrap: nowrap; }
+  .comp-workspace.min-input.min-output .comp-pane-actions { order: -1; }
+  .comp-workspace.min-input.min-output .comp-pane-head > span { writing-mode: vertical-rl; }
+  .comp-workspace.min-input.min-output .comp-status-pill { display: none; }
+}
+
+/* --comp-zoom: big screens, --comp-fit: very narrow windows, --comp-ui: the text size preference. */
+.compiler-modal { --comp-zoom: 1; --comp-fit: 1; --comp-ui: 1; }
+.compiler-dialog > .comp-topbar,
+.compiler-dialog > .comp-subbar { zoom: calc(var(--comp-zoom) * var(--comp-fit) * var(--comp-ui)); }
+.compiler-dialog > .comp-workspace { zoom: calc(var(--comp-zoom) * var(--comp-fit)); }
+.comp-io-pane,
+.comp-problems,
+.comp-statusbar,
+.comp-suggest-item { zoom: var(--comp-ui); }
+.comp-topbar .comp-settings-pop {
+  max-height: calc(78vh / (var(--comp-zoom) * var(--comp-fit) * var(--comp-ui)));
+  overflow-y: auto;
+}
+
+/* Large monitors and TVs: scale the whole IDE up instead of leaving it small. */
+@media (min-width: 1800px) and (min-height: 850px) { .compiler-modal { --comp-zoom: 1.15; } }
+@media (min-width: 2400px) and (min-height: 1200px) { .compiler-modal { --comp-zoom: 1.4; } }
+@media (min-width: 3400px) and (min-height: 1800px) { .compiler-modal { --comp-zoom: 2; } }
+@media (min-width: 1800px) and (min-height: 850px) {
+  .compiler-modal:not(.standalone):not(.maximized) .compiler-dialog {
+    width: min(94vw, calc(1400px * var(--comp-zoom)));
+    height: min(90dvh, calc(940px * var(--comp-zoom)));
+  }
 }
 
 /* Phones, tablets and short windows: full screen, wrapping toolbars, scrollable panes */
@@ -3293,10 +3453,14 @@ html[data-mode="light"] .comp-editor-pane:not([data-comp-theme]) { --err: #c81e3
   }
   .comp-editor-pane {
     flex: 3 0 280px;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
   }
   .comp-io-pane { flex: 2 0 250px; }
+  .comp-workspace.sized .comp-editor-pane { flex: 1 0 140px; }
+  .comp-workspace.sized .comp-io-pane { flex: 0 0 var(--comp-io-h); overflow-y: auto; }
+  .comp-workspace.sized:not(.min-output) .comp-output-box { min-height: 96px; }
+  .comp-workspace.sized.resizing .comp-io-pane { overflow: hidden; }
+  .comp-split-main { height: 10px; cursor: row-resize; }
+  .comp-split-main::after { width: 36px; height: 2px; }
 }
 
 @media (max-width: 600px) {
@@ -3306,19 +3470,13 @@ html[data-mode="light"] .comp-editor-pane:not([data-comp-theme]) { --err: #c81e3
 /* Landscape phones: editor beside console */
 @media (max-height: 560px) and (min-width: 600px) {
   .comp-topbar { padding: 6px 10px; gap: 6px; }
-  .comp-topbar .comp-break { display: none; }
-  .comp-topbar > * { order: 0; }
-  .comp-topbar .comp-run-group,
-  .comp-topbar .comp-tool-group { flex: none; }
-  .comp-topbar .comp-lbl,
-  .comp-topbar .comp-lang-btn:not(.active) .comp-lbl { display: none; }
-  .comp-topbar .comp-tool-btn { padding: 0 7px; }
   .comp-workspace {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    grid-template-columns: minmax(0, 1fr) 6px var(--comp-io-w, 37.5%);
     grid-template-rows: minmax(200px, 1fr);
   }
-  .comp-editor-pane { border-right: 1px solid var(--line); border-bottom: 0; }
+  .comp-split-main { height: auto; cursor: col-resize; }
+  .comp-split-main::after { width: 2px; height: 28px; }
   .comp-io-pane { overflow-y: auto; }
   .comp-stdin-box { padding: 6px 10px; }
   .comp-stdin { min-height: 32px; height: 32px; }
