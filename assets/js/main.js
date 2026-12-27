@@ -4113,7 +4113,8 @@ public class Main {
     reset: '<path d="M3.5 12a8.5 8.5 0 1 0 2.8-6.3L3.5 8"/><path d="M3.5 3.5V8H8"/>',
     copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
     download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
-    settings: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+    check: '<path d="M4.5 12.5l5 5 10-11"/>',
+    settings:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
     full: '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
     exitFull: '<path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/>',
     tab: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'
@@ -4402,7 +4403,7 @@ public class Main {
           <div class="comp-group comp-run-group" role="group" aria-label="Run and debug">
             <button class="comp-run-btn" id="compRunBtn" type="button" title="Run Code (Ctrl/Cmd + Enter)">${RUN_BTN_HTML}</button>
             <button class="comp-tool-btn comp-auto-btn active" id="compAutoBtn" type="button" title="Auto-Compile is on: errors are checked while you type" aria-pressed="true"><span class="comp-switch" aria-hidden="true"></span><span class="comp-auto-text">Auto<span class="comp-lbl">-Compile</span></span></button>
-            <button class="comp-tool-btn" id="compDebugBtn" type="button" title="Debug: step through your code (F9)">${icon('debug')}<span class="comp-lbl">Debug</span></button>
+            <button class="comp-tool-btn" id="compDebugBtn" type="button" title="Debug: step through your code (F8). Click a line number to set a breakpoint." aria-pressed="false">${icon('debug')}<span class="comp-lbl">Debug</span></button>
           </div>
           <div class="comp-group comp-tool-group" role="group" aria-label="Editor tools">
             <button class="comp-tool-btn" id="compFormatBtn" type="button" title="Format code (Shift+Alt+F)">${icon('format')}<span class="comp-lbl">Format</span></button>
@@ -4536,6 +4537,7 @@ public class Main {
               <div class="comp-code-stage" id="compStage">
                 <pre class="comp-highlight" id="compHighlight" aria-hidden="true"></pre>
                 <textarea class="comp-textarea" id="compCode" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Code editor"></textarea>
+                <button type="button" class="comp-float-copy" id="compFloatCopy" title="Copy code" aria-label="Copy code">${icon('copy')}</button>
                 <div class="comp-suggest" id="compSuggest" role="listbox" aria-label="Code completions" hidden></div>
               </div>
             </div>
@@ -5490,6 +5492,27 @@ public class Main {
     let compileSeq = 0;
     let lastCaretLine = 1;
 
+    const debugBtn = modal.querySelector('#compDebugBtn');
+    const debug = window.CompilerDebugger && window.CompilerDebugger.create({
+      modal, codeEl, gutterEl, highlightEl, outEl, esc, setStatus,
+      button: debugBtn,
+      editorPane: modal.querySelector('.comp-editor-pane'),
+      applyDiagnostics: (diags) => applyDiagnostics(diags),
+      getLang: () => activeLang,
+      getFile: () => getActiveFileName(),
+      getStdin: () => stdinEl.value,
+      getVerId: () => versions[activeLang],
+      getWandbox: () => ((LANGS[activeLang].versions || []).find((v) => v.id === versions[activeLang]) || {}).wandbox,
+      deps: { runWandbox, runCodapi, loadPyodideRuntime },
+      // A run still in flight must not overwrite the debugger's console.
+      onStart: () => {
+        compileSeq++;
+        clearTimeout(lintTimer);
+        clearTimeout(compileTimer);
+        if (prefs.minOutput) setPanelMinimized(panels[1], false);
+      }
+    });
+
     function getActiveLineNum() {
       const pos = codeEl.selectionStart || 0;
       return codeEl.value.slice(0, pos).split('\n').length;
@@ -5701,7 +5724,7 @@ public class Main {
     }
 
     async function runBackgroundCompileCheck() {
-      if (!autoCompile || !modal.classList.contains('open')) return;
+      if (!autoCompile || !modal.classList.contains('open') || (debug && debug.busy())) return;
       if (!suggestEl.hidden) return;
       const codeSnapshot = codeEl.value;
       const langSnapshot = activeLang;
@@ -5722,6 +5745,7 @@ public class Main {
         problemsEl.innerHTML = '<span class="comp-prob-mute">○ Auto-Compile OFF · Press Run (or Ctrl+Enter)</span>';
         return;
       }
+      if (debug && debug.busy()) return;
       const code = codeEl.value;
       const lang = activeLang;
       const activeLn = getActiveLineNum();
@@ -5750,6 +5774,7 @@ public class Main {
       gutterEl.scrollTop = codeEl.scrollTop;
       renderSyntaxHighlight();
       updateCursor();
+      if (debug) debug.sync();
     }
 
     function updateCursor() {
@@ -6366,6 +6391,10 @@ public class Main {
       const verId = versions[lang];
       const stdin = stdinEl.value;
       if (!code.trim()) return;
+      if (debug && debug.busy()) {
+        if (autoMode) return;
+        debug.stop();
+      }
 
       const seq = ++compileSeq;
       const isStale = () => autoMode && (seq !== compileSeq || codeEl.value !== code || activeLang !== lang || !autoCompile);
@@ -6547,6 +6576,7 @@ public class Main {
       setTimeout(() => codeEl.focus(), 60);
     }
     function closeCompiler() {
+      if (debug) debug.stop();
       modal.classList.remove('open');
       modal.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('modal-open');
@@ -6591,12 +6621,44 @@ public class Main {
       updateGutter();
       scheduleLiveDiagnostics();
     });
-    copyBtn.addEventListener('click', () => {
-      navigator.clipboard.writeText(codeEl.value).then(() => {
-        if (window.showToast) window.showToast('Compiler code copied! 📋', '✓');
-      });
-    });
+    const floatCopyBtn = modal.querySelector('#compFloatCopy');
+    let copiedTimer = 0;
+    const showCopied = (copied) => {
+      clearTimeout(copiedTimer);
+      floatCopyBtn.classList.toggle('copied', copied);
+      floatCopyBtn.innerHTML = icon(copied ? 'check' : 'copy');
+      floatCopyBtn.title = copied ? 'Copied!' : 'Copy code';
+      floatCopyBtn.setAttribute('aria-label', floatCopyBtn.title);
+      if (copied) copiedTimer = setTimeout(() => showCopied(false), 1500);
+    };
+    // For browsers that refuse the async clipboard API.
+    const copyBySelection = (text) => {
+      const focused = document.activeElement;
+      const box = document.createElement('textarea');
+      box.value = text;
+      box.style.cssText = 'position:fixed;opacity:0';
+      modal.appendChild(box);
+      box.select();
+      const done = document.execCommand('copy');
+      box.remove();
+      if (focused) focused.focus({ preventScroll: true });
+      return done;
+    };
+    const copyCode = () => {
+      const text = codeEl.value;
+      const finish = (done) => {
+        if (done) showCopied(true);
+        if (window.showToast) window.showToast(done ? 'Compiler code copied! 📋' : 'Could not copy. Select the code and copy it.', done ? '✓' : '✕');
+      };
+      if (!navigator.clipboard) { finish(copyBySelection(text)); return; }
+      navigator.clipboard.writeText(text).then(() => finish(true), () => finish(copyBySelection(text)));
+    };
+    copyBtn.addEventListener('click', copyCode);
+    // Keeps the caret in the editor while copying.
+    floatCopyBtn.addEventListener('mousedown', (e) => e.preventDefault());
+    floatCopyBtn.addEventListener('click', copyCode);
     clearBtn.addEventListener('click', () => {
+      if (debug) debug.stop();
       outEl.innerHTML = '<span class="comp-line-mute">Console cleared.</span>';
       setStatus('● Ready', '');
     });
@@ -6629,6 +6691,15 @@ public class Main {
     }
     if (closeBtn) closeBtn.addEventListener('click', closeCompiler);
     if (!isStandalone) backdrop.addEventListener('click', closeCompiler);
+    // Debugger shortcuts come first, but Escape still closes an open menu before it stops debugging.
+    document.addEventListener('keydown', (e) => {
+      if (!debug || !modal.classList.contains('open')) return;
+      const menuOpen = [langMenuEl, newFilePop, dlPop, setPop, verMenuEl, suggestEl].some((el) => !el.hidden);
+      if (e.key === 'Escape' && menuOpen) return;
+      if (!debug.key(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (!langMenuEl.hidden) { closeLangMenu(); return; }

@@ -1,6 +1,8 @@
 /*
  * Debugger tracers. Each one runs the program once and records every executed line:
- *   step   = { l: line, f: function, d: depth, v: [[name, value]], o: output length }
+ *   step   = { l: line, f: function, d: depth, v: [[name, value, type]], o: output length,
+ *              c: call id, r: [[function, returned value]], e: 1 when recorded on return }
+ *   value  = text, or { s: text, c: [[key, value]] } for something with parts
  *   result = { steps, output, error, compileError, errorLine, truncated, engine, codePoints }
  * The panel in compiler-debug.js then moves forwards and backwards through the recording.
  */
@@ -64,18 +66,44 @@ def _val(v):
 
 _SKIP = (types.ModuleType, types.FunctionType, types.BuiltinFunctionType, type)
 
+def _node(v, level, seen):
+    if v is None or isinstance(v, (bool, int, float, complex, str, bytes)) or isinstance(v, _SKIP) or level >= 3 or id(v) in seen:
+        return _val(v)
+    try:
+        if isinstance(v, dict):
+            items = [(_val(k), x) for k, x in list(v.items())[:30]]
+        elif isinstance(v, (list, tuple, set, frozenset)) or type(v).__name__ == 'deque':
+            items = [(i, x) for i, x in enumerate(list(v)[:30])]
+        elif hasattr(v, '__dict__'):
+            items = list(vars(v).items())[:30]
+        elif hasattr(type(v), '__slots__'):
+            slots = type(v).__slots__
+            items = [(k, getattr(v, k)) for k in ([slots] if isinstance(slots, str) else slots) if hasattr(v, k)]
+        else:
+            return _val(v)
+        if not items:
+            return _val(v)
+        seen = seen | {id(v)}
+        return {'s': _val(v), 'c': [[str(k), _node(x, level + 1, seen)] for k, x in items]}
+    except Exception:
+        return _val(v)
+
 def _vars(frame):
     found = []
     for k, v in list(frame.f_locals.items()):
         if k.startswith('__') or k.startswith('.') or isinstance(v, _SKIP):
             continue
-        found.append([k, _val(v)])
+        found.append([k, _node(v, 0, set()), type(v).__name__])
         if len(found) >= 30:
             break
     return found
 
-def _record(frame, extra=None):
-    if len(_steps) >= ${MAX_STEPS} or _out.tell() > 20000:
+_ids = {}
+_failing = set()
+_size = [0]
+
+def _record(frame, returned=None):
+    if len(_steps) >= ${MAX_STEPS} or _out.tell() > 20000 or _size[0] > 1500000:
         raise _Stop
     depth, f = 0, frame.f_back
     while f:
@@ -83,16 +111,27 @@ def _record(frame, extra=None):
             depth += 1
         f = f.f_back
     name = frame.f_code.co_name
-    _steps.append({'l': frame.f_lineno, 'f': 'main' if name == '<module>' else name, 'd': depth,
-                   'v': _vars(frame) + ([extra] if extra else []), 'o': _out.tell()})
+    step = {'l': frame.f_lineno, 'f': 'main' if name == '<module>' else name, 'd': depth,
+            'c': _ids.setdefault(frame, len(_ids) + 1), 'v': _vars(frame), 'o': _out.tell()}
+    if returned is not None:
+        step['e'] = 1
+        step['r'] = returned
+    _size[0] += len(json.dumps(step))
+    _steps.append(step)
 
 def _trace(frame, event, arg):
     if frame.f_code.co_filename != 'main.py':
         return None
     if event == 'line':
+        _failing.discard(frame)
         _record(frame)
-    elif event == 'return' and (arg is not None or frame.f_code.co_name == '<module>'):
-        _record(frame, None if frame.f_code.co_name == '<module>' else ['return value', _val(arg)])
+    elif event == 'exception':
+        _failing.add(frame)
+    elif event == 'return' and frame not in _failing:
+        if frame.f_code.co_name == '<module>':
+            _record(frame, [])
+        elif arg is not None:
+            _record(frame, [[frame.f_code.co_name, _node(arg, 0, set())]])
     return _trace
 
 def _run():
@@ -173,12 +212,14 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.zip.GZIPOutputStream;
 
-public class Main {
+class Main {
   static final StringBuilder steps = new StringBuilder();
   static final Set<String> userClasses = new LinkedHashSet<>();
   static StepRequest step;
   static Path out;
   static int count = 0;
+  static final List<Object[]> returns = new ArrayList<>();
+  static final List<MethodExitRequest> exits = new ArrayList<>();
 
   static final String LAUNCHER = String.join("\\n",
     "import java.io.*;",
@@ -253,50 +294,142 @@ public class Main {
     return type.substring(type.lastIndexOf('.') + 1);
   }
 
-  static String format(Value v, ThreadReference thread, int depth) {
+  static final class Node {
+    final String s, brief;
+    final List<String> keys = new ArrayList<>();
+    final List<Node> kids = new ArrayList<>();
+    Node(String s) { this(s, s); }
+    Node(String s, String brief) { this.s = s; this.brief = brief; }
+    void add(String key, Node kid) { keys.add(key); kids.add(kid); }
+    String json() {
+      if (kids.isEmpty()) return q(s);
+      StringBuilder b = new StringBuilder("{\\"s\\":").append(q(s)).append(",\\"c\\":[");
+      for (int i = 0; i < kids.size(); i++) b.append(i > 0 ? "," : "").append('[').append(q(keys.get(i))).append(',').append(kids.get(i).json()).append(']');
+      return b.append("]}").toString();
+    }
+  }
+
+  static String preview(String open, List<String> parts, int total, String close) {
+    StringJoiner j = new StringJoiner(", ", open, close);
+    for (String p : parts.subList(0, Math.min(parts.size(), 12))) j.add(p);
+    if (total > 12) j.add("... " + total + " items");
+    return cut(j.toString());
+  }
+
+  static Value call(ObjectReference o, String name, String signature, ThreadReference thread) throws Exception {
+    Method m = ((ClassType) o.referenceType()).concreteMethodByName(name, signature);
+    Value r = o.invokeMethod(thread, m, List.of(), ObjectReference.INVOKE_SINGLE_THREADED);
+    if (r instanceof ObjectReference) ((ObjectReference) r).disableCollection();
+    return r;
+  }
+
+  static Value field(ObjectReference o, String name) {
+    for (Field f : o.referenceType().allFields()) if (!f.isStatic() && f.name().equals(name)) return o.getValue(f);
+    throw new IllegalStateException(name);
+  }
+
+  static Node sequence(ArrayReference a, ThreadReference thread, int depth, Set<Long> seen, String open, String brief) {
+    int length = a.length();
+    List<Node> kids = new ArrayList<>();
+    List<String> parts = new ArrayList<>();
+    for (Value item : length == 0 ? List.<Value>of() : a.getValues(0, Math.min(length, 30))) {
+      Node kid = value(item, thread, depth + 1, seen);
+      kids.add(kid);
+      parts.add(kid.brief);
+    }
+    String text = preview(open, parts, length, "]");
+    Node out = new Node(text, brief == null ? text : brief + "(" + length + ")");
+    for (int i = 0; i < kids.size(); i++) out.add(String.valueOf(i), kids.get(i));
+    return out;
+  }
+
+  static Node value(Value v, ThreadReference thread, int depth, Set<Long> seen) {
     try {
-      if (v == null) return "null";
-      if (v instanceof CharValue) return "'" + ((CharValue) v).value() + "'";
-      if (v instanceof PrimitiveValue) return v.toString();
+      if (v == null) return new Node("null");
+      if (v instanceof CharValue) return new Node("'" + ((CharValue) v).value() + "'");
+      if (v instanceof PrimitiveValue) return new Node(v.toString());
       if (v instanceof StringReference) {
         String s = ((StringReference) v).value();
-        return "\\"" + (s.length() <= 60 ? s : s.substring(0, 57) + "...") + "\\"";
-      }
-      if (v instanceof ArrayReference) {
-        ArrayReference a = (ArrayReference) v;
-        if (depth > 1) return "[...]";
-        int n = Math.min(a.length(), 12);
-        StringJoiner j = new StringJoiner(", ", "[", a.length() > n ? ", ... " + a.length() + " items]" : "]");
-        for (Value item : n == 0 ? List.<Value>of() : a.getValues(0, n)) j.add(format(item, thread, depth + 1));
-        return j.toString();
+        return new Node("\\"" + (s.length() <= 60 ? s : s.substring(0, 57) + "...") + "\\"");
       }
       ObjectReference o = (ObjectReference) v;
-      ReferenceType type = o.referenceType();
-      String name = type.name();
-      if (userClasses.contains(name)) {
-        if (depth > 1) return shortName(name);
-        StringJoiner j = new StringJoiner(", ", shortName(name) + " {", "}");
-        int n = 0;
-        for (Field f : type.allFields()) {
-          if (f.isStatic() || f.isSynthetic()) continue;
-          if (n++ == 8) { j.add("..."); break; }
-          j.add(f.name() + "=" + format(o.getValue(f), thread, depth + 1));
-        }
-        return j.toString();
+      String name = o.referenceType().name();
+      String label = shortName(name);
+      if (name.startsWith("java.lang.") && List.of("Integer", "Long", "Double", "Float", "Short", "Byte", "Boolean", "Character").contains(label)) {
+        return value(field(o, "value"), thread, depth, seen);
       }
-      boolean printable = (name.startsWith("java.lang.") || name.startsWith("java.util.") || name.startsWith("java.math.") || name.startsWith("java.time."))
-          && !name.equals("java.util.Scanner") && !name.equals("java.util.Random") && !name.contains("Stream");
-      if (printable && type instanceof ClassType) {
-        Method m = ((ClassType) type).concreteMethodByName("toString", "()Ljava/lang/String;");
-        if (m != null && !m.declaringType().name().equals("java.lang.Object")) {
-          Value r = o.invokeMethod(thread, m, List.of(), ObjectReference.INVOKE_SINGLE_THREADED);
-          if (r instanceof StringReference) return cut(((StringReference) r).value());
-        }
+      if (seen.contains(o.uniqueID())) return new Node(label + " (same object, shown above)", label);
+      if (depth > 3) return new Node(label + " {...}", label);
+      seen.add(o.uniqueID());
+      try {
+        return object(o, name, label, thread, depth, seen);
+      } finally {
+        seen.remove(o.uniqueID());
       }
-      return shortName(name);
     } catch (Exception e) {
-      return "?";
+      return new Node("?");
     }
+  }
+
+  static Node object(ObjectReference o, String name, String label, ThreadReference thread, int depth, Set<Long> seen) throws Exception {
+    ReferenceType type = o.referenceType();
+    if (o instanceof ArrayReference) return sequence((ArrayReference) o, thread, depth, seen, "[", null);
+    ClassType kind = type instanceof ClassType ? (ClassType) type : null;
+    if (userClasses.contains(name)) {
+      if (kind != null && kind.superclass() != null && kind.superclass().name().equals("java.lang.Enum")) {
+        return new Node(label + "." + ((StringReference) field(o, "name")).value());
+      }
+      List<String> parts = new ArrayList<>();
+      List<Node> kids = new ArrayList<>();
+      List<String> names = new ArrayList<>();
+      for (Field f : type.allFields()) {
+        if (f.isStatic() || f.isSynthetic() || !userClasses.contains(f.declaringType().name()) || names.size() == 30) continue;
+        Node kid = value(o.getValue(f), thread, depth + 1, seen);
+        names.add(f.name());
+        kids.add(kid);
+        parts.add(f.name() + "=" + kid.brief);
+      }
+      Node out = new Node(preview(label + " {", parts, parts.size(), "}"), label);
+      for (int i = 0; i < kids.size(); i++) out.add(names.get(i), kids.get(i));
+      return out;
+    }
+    if (name.startsWith("java.") && kind != null) {
+      Set<String> contracts = new HashSet<>();
+      for (InterfaceType i : kind.allInterfaces()) contracts.add(i.name());
+      if (contracts.contains("java.util.Map")) {
+        ObjectReference set = (ObjectReference) call(o, "entrySet", "()Ljava/util/Set;", thread);
+        ArrayReference entries = (ArrayReference) call(set, "toArray", "()[Ljava/lang/Object;", thread);
+        int length = entries.length();
+        List<String> parts = new ArrayList<>();
+        List<Node> keys = new ArrayList<>();
+        List<Node> values = new ArrayList<>();
+        for (Value item : length == 0 ? List.<Value>of() : entries.getValues(0, Math.min(length, 30))) {
+          ObjectReference entry = (ObjectReference) item;
+          Node key = value(field(entry, "key"), thread, depth + 1, seen);
+          Node val = value(field(entry, "value"), thread, depth + 1, seen);
+          keys.add(key);
+          values.add(val);
+          parts.add(key.brief + "=" + val.brief);
+        }
+        Node out = new Node(preview(label + " {", parts, length, "}"), label + "(" + length + ")");
+        for (int i = 0; i < keys.size(); i++) out.add(keys.get(i).brief, values.get(i));
+        return out;
+      }
+      if (contracts.contains("java.util.Collection")) {
+        ArrayReference items = (ArrayReference) call(o, "toArray", "()[Ljava/lang/Object;", thread);
+        return sequence(items, thread, depth, seen, label + " [", label);
+      }
+    }
+    boolean printable = (name.startsWith("java.lang.") || name.startsWith("java.util.") || name.startsWith("java.math.") || name.startsWith("java.time."))
+        && !name.equals("java.util.Scanner") && !name.equals("java.util.Random") && !name.contains("Stream");
+    if (printable && kind != null) {
+      Method m = kind.concreteMethodByName("toString", "()Ljava/lang/String;");
+      if (m != null && !m.declaringType().name().equals("java.lang.Object")) {
+        Value r = call(o, "toString", "()Ljava/lang/String;", thread);
+        if (r instanceof StringReference) return new Node(cut(((StringReference) r).value()), label);
+      }
+    }
+    return new Node(label);
   }
 
   static void record(ThreadReference thread) throws Exception {
@@ -310,34 +443,59 @@ public class Main {
     String fn = method.isConstructor() ? "new " + shortName(at.declaringType().name())
         : method.isStaticInitializer() ? "static init" : method.name();
 
-    // Read every value first: invoking toString() later invalidates the stack frame.
+    // Read every value first: invoking methods later invalidates the stack frame.
     Map<String, Value> vars = new LinkedHashMap<>();
+    Map<String, String> types = new HashMap<>();
     ObjectReference self = top.thisObject();
-    if (self != null) vars.put("this", self);
+    if (self != null) {
+      vars.put("this", self);
+      types.put("this", shortName(self.referenceType().name()));
+    }
     try {
-      for (LocalVariable lv : top.visibleVariables()) vars.put(lv.name(), top.getValue(lv));
+      for (LocalVariable lv : top.visibleVariables()) {
+        vars.put(lv.name(), top.getValue(lv));
+        types.put(lv.name(), shortName(lv.typeName()));
+      }
     } catch (AbsentInformationException e) {
       // lambdas and bridge methods may carry no local table
     }
     ReferenceType type = at.declaringType();
     for (Field f : type.fields()) {
       if (vars.size() >= 30) break;
-      if (f.isStatic() && !f.isSynthetic() && !f.isFinal()) vars.put(shortName(type.name()) + "." + f.name(), type.getValue(f));
+      if (f.isStatic() && !f.isSynthetic() && !f.isFinal()) {
+        String key = shortName(type.name()) + "." + f.name();
+        vars.put(key, type.getValue(f));
+        types.put(key, shortName(f.typeName()));
+      }
     }
 
     if (count > 0) steps.append(',');
     count++;
     steps.append("{\\"l\\":").append(at.lineNumber()).append(",\\"f\\":").append(q(fn))
         .append(",\\"d\\":").append(Math.max(depth, 0)).append(",\\"o\\":").append(read(out).length()).append(",\\"v\\":[");
+    // Formatting runs methods inside the program, which must not report events.
     step.disable();
+    for (MethodExitRequest r : exits) r.disable();
     boolean first = true;
     for (Map.Entry<String, Value> e : vars.entrySet()) {
       if (!first) steps.append(',');
       first = false;
-      steps.append('[').append(q(e.getKey())).append(',').append(q(format(e.getValue(), thread, 0))).append(']');
+      steps.append('[').append(q(e.getKey())).append(',').append(value(e.getValue(), thread, 0, new HashSet<>()).json())
+          .append(',').append(q(types.getOrDefault(e.getKey(), ""))).append(']');
     }
+    steps.append(']');
+    if (!returns.isEmpty()) {
+      steps.append(",\\"r\\":[");
+      for (int i = 0; i < returns.size(); i++) {
+        steps.append(i > 0 ? "," : "").append('[').append(q((String) returns.get(i)[0])).append(',')
+            .append(value((Value) returns.get(i)[1], thread, 0, new HashSet<>()).json()).append(']');
+      }
+      steps.append(']');
+      returns.clear();
+    }
+    for (MethodExitRequest r : exits) r.enable();
     step.enable();
-    steps.append("]}");
+    steps.append('}');
   }
 
   static void emit(String error, String compileError, boolean truncated, String output) throws Exception {
@@ -417,11 +575,25 @@ public class Main {
               step = requests.createStepRequest(entry.thread(), StepRequest.STEP_LINE, StepRequest.STEP_INTO);
               for (String skip : new String[] {"java.*", "javax.*", "jdk.*", "sun.*", "com.sun.*", "DbgLaunch__"}) step.addClassExclusionFilter(skip);
               step.enable();
+              for (String name : vm.canGetMethodReturnValues() ? userClasses : Set.<String>of()) {
+                MethodExitRequest exit = requests.createMethodExitRequest();
+                exit.addClassFilter(name);
+                exit.enable();
+                exits.add(exit);
+              }
               record(entry.thread());
+            }
+          } else if (e instanceof MethodExitEvent) {
+            MethodExitEvent exit = (MethodExitEvent) e;
+            Method m = exit.method();
+            if (returns.size() < 8 && !m.isConstructor() && !m.isStaticInitializer() && !m.isSynthetic() && !m.returnTypeName().equals("void")) {
+              Value result = exit.returnValue();
+              if (result instanceof ObjectReference) ((ObjectReference) result).disableCollection();
+              returns.add(new Object[] { m.name(), result });
             }
           } else if (e instanceof StepEvent) {
             record(((StepEvent) e).thread());
-            if (count >= ${MAX_STEPS} || (Files.exists(out) && Files.size(out) > 20000)) { truncated = true; break loop; }
+            if (count >= ${MAX_STEPS} || steps.length() > 900000 || (Files.exists(out) && Files.size(out) > 20000)) { truncated = true; break loop; }
           }
         }
         set.resume();
@@ -530,9 +702,9 @@ public class Main {
       const close = '}finally{__dbx(__dbf)}';
       if (node.body.type !== 'BlockStatement') {
         const from = node.params.length ? node.params[node.params.length - 1].end : node.start;
-        insert(code.indexOf('=>', from) + 2, '{' + open + probe(node.body, inner) + 'return (');
+        insert(code.indexOf('=>', from) + 2, '{' + open + probe(node.body, inner) + 'return __dbr(__dbf,(');
         visit(node.body, inner, '');
-        insert(node.end, ')' + close + '}');
+        insert(node.end, '))' + close + '}');
         return;
       }
       const list = node.body.body;
@@ -585,6 +757,12 @@ public class Main {
         case 'CatchClause':
           statements(node.body.body, scope.concat(patternNames(node.param, [])));
           return;
+        case 'ReturnStatement':
+          if (!node.argument) return;
+          insert(node.argument.start, '__dbr(__dbf,(');
+          visit(node.argument, scope, '');
+          insert(node.argument.end, '))');
+          return;
         case 'VariableDeclarator':
           if (node.init) visit(node.init, scope, node.id.name || '');
           return;
@@ -629,6 +807,8 @@ public class Main {
       let line = 0;
       let inputAt = 0;
       const Halt = { halt: true };
+      let calls = 0;
+      let returned = [];
 
       const show = (v, level, seen) => {
         if (typeof v === 'string') return JSON.stringify(v.length > 60 ? v.slice(0, 57) + '...' : v);
@@ -661,13 +841,42 @@ public class Main {
       };
       const clip = (s) => (s.length > 120 ? s.slice(0, 117) + '...' : s);
 
+      // A value with parts is sent as a tree so it can be opened in the debugger.
+      const node = (v, level, seen) => {
+        const text = clip(show(v, 0, new Set()));
+        if (v === null || typeof v !== 'object' || level >= 3 || seen.has(v)) return text;
+        let items;
+        if (Array.isArray(v) || ArrayBuffer.isView(v)) items = Array.from(v.slice(0, 30), (x, i) => [String(i), x]);
+        else if (v instanceof Map) items = [...v].slice(0, 30).map(([k, x]) => [clip(show(k, 1, new Set())), x]);
+        else if (v instanceof Set) items = [...v].slice(0, 30).map((x, i) => [String(i), x]);
+        else items = Object.keys(v).slice(0, 30).map((k) => {
+          const d = Object.getOwnPropertyDescriptor(v, k);
+          return [k, d.get ? '(getter)' : d.value];
+        });
+        if (!items.length) return text;
+        seen.add(v);
+        const parts = items.map(([k, x]) => [k, node(x, level + 1, seen)]);
+        seen.delete(v);
+        return { s: text, c: parts };
+      };
+      const kind = (v) => (v === null ? 'null' : Array.isArray(v) ? 'Array'
+        : typeof v === 'object' ? (v.constructor && v.constructor.name) || 'Object' : typeof v);
+
       const finish = (extra) => postMessage(Object.assign({ type: 'done' }, extra));
       const fail = (err) => {
         if (err === Halt) return;
         finish({ error: String((err && err.stack && err.name + ': ' + err.message) || err), errorLine: line });
       };
 
-      self.__dbe = (name) => ({ n: name, d: ++depth });
+      self.__dbe = (name) => ({ n: name, d: ++depth, id: ++calls });
+      self.__dbr = (frame, value) => {
+        if (!busy && returned.length < 8 && value !== undefined) {
+          busy = true;
+          try { returned.push([frame.n, node(value, 0, new Set())]); } catch (_) { /* unreadable */ }
+          busy = false;
+        }
+        return value;
+      };
       self.__dbx = (frame) => { depth = frame.d - 1; };
       self.__dbs = (frame, at, getters) => {
         if (busy) return;
@@ -683,11 +892,12 @@ public class Main {
           if (vars.length >= 30) break;
           try {
             const value = get();
-            if (typeof value !== 'function') vars.push([name, clip(show(value, 0, new Set()))]);
+            if (typeof value !== 'function') vars.push([name, node(value, 0, new Set()), kind(value)]);
           } catch (_) { /* not initialised yet */ }
         }
         count++;
-        postMessage({ type: 'step', step: { l: at, f: frame.n, d: frame.d, v: vars, o: printed } });
+        postMessage({ type: 'step', step: { l: at, f: frame.n, d: frame.d, c: frame.id, v: vars, o: printed, r: returned } });
+        returned = [];
         busy = false;
       };
 
@@ -706,7 +916,7 @@ public class Main {
       self.onerror = (message) => { finish({ error: String(message), errorLine: line }); return true; };
 
       try {
-        new Function('console', 'input', 'readline', 'const __dbf={n:"main",d:0};' + code)(fakeConsole, input, input);
+        new Function('console', 'input', 'readline', 'const __dbf={n:"main",d:0,id:0};' + code)(fakeConsole, input, input);
         // Give pending timers and promises a moment to run.
         setTimeout(() => finish({}), 400);
       } catch (err) {

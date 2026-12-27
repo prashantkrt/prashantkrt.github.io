@@ -3024,6 +3024,34 @@ html[data-mode="light"] .comp-editor-pane:not([data-comp-theme]) { --err: #c81e3
   color: var(--green);
 }
 
+.comp-float-copy {
+  position: absolute;
+  top: 8px;
+  right: 18px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgb(var(--bg-rgb));
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+}
+.comp-float-copy .comp-ico { width: 15px; height: 15px; }
+.comp-code-stage:hover .comp-float-copy,
+.comp-code-stage:focus-within .comp-float-copy,
+.comp-float-copy.copied { opacity: 1; }
+.comp-float-copy:hover { color: var(--strong); border-color: var(--green); }
+.comp-float-copy.copied { color: var(--green); border-color: var(--green); }
+@media (hover: none) {
+  .comp-float-copy { opacity: 0.75; }
+}
+
 .comp-suggest {
   position: absolute;
   z-index: 8;
@@ -3502,3 +3530,79 @@ html[data-mode="light"] .comp-editor-pane:not([data-comp-theme]) { --err: #c81e3
   .comp-workspace.dock-bottom.min-input.min-output .comp-output-box { flex: 1 1 0; padding: 6px 12px; overflow: hidden; }
   .comp-workspace.dock-bottom.min-input.min-output .comp-stdin-box { border-bottom: 0; border-right: 1px solid var(--line); }
 }
+
+/* ---------- Debugger ---------- */
+.comp-debugbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(var(--bg-rgb), 0.7);
+}
+.comp-debugbar[hidden] { display: none; }
+.comp-editor-pane[data-comp-theme] .comp-debugbar { background: var(--ed-bar); }
+.comp-dbg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--blue);
+  cursor: pointer;
+  zoom: var(--comp-ui, 1);
+}
+.comp-dbg-btn:hover:not(:disabled) { border-color: var(--line); background: rgba(var(--ov-rgb), 0.08); }
+.comp-dbg-btn:disabled { opacity: 0.3; cursor: default; }
+.comp-dbg-btn.dbg-continue { color: var(--green); }
+.comp-dbg-btn.dbg-stop { color: var(--err, #ff6b81); }
+.comp-dbg-btn.dbg-skip { margin-left: 8px; }
+.comp-dbg-count {
+  margin-left: auto;
+  color: var(--muted);
+  font: 600 10px var(--mono);
+  zoom: var(--comp-ui, 1);
+}
+#compDebugBtn.active { border-color: rgba(var(--blue-rgb), 0.6); background: rgba(var(--blue-rgb), 0.16); color: var(--blue); }
+#compDebugBtn.busy svg { animation: comp-dbg-pulse 0.9s ease-in-out infinite alternate; }
+@keyframes comp-dbg-pulse { to { opacity: 0.25; } }
+
+.comp-g-ln { position: relative; cursor: pointer; }
+.comp-g-ln:hover::before,
+.comp-g-ln.bp::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #ff5c72;
+}
+.comp-g-ln:hover:not(.bp)::before { opacity: 0.35; }
+.comp-g-ln.bp { opacity: 1; }
+.comp-editor-pane .comp-g-ln.dbg { opacity: 1; color: #f5b400; font-weight: 800; background: rgba(245, 180, 0, 0.2); border-radius: 3px; }
+.comp-editor-pane .comp-hl-line.dbg { background: rgba(245, 180, 0, 0.2); box-shadow: inset 3px 0 0 #f5b400; }
+
+.comp-dbg-vars {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--line);
+  max-height: 55%;
+  overflow: auto;
+}
+.comp-dbg-frame { margin-bottom: 4px; color: var(--blue); font-weight: 700; }
+.comp-dbg-frame span, .comp-dbg-none { color: var(--muted); font-weight: 500; }
+.comp-dbg-var { display: flex; gap: 8px; padding: 1px 4px; border-radius: 4px; }
+.comp-dbg-var.changed { background: rgba(245, 180, 0, 0.18); }
+.comp-dbg-name { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.comp-dbg-name::after { content: ' ='; color: var(--muted); }
+.comp-dbg-value { min-width: 0; overflow-wrap: anywhere; }
+.comp-dbg-out { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comp-dbg-error { color: var(--err, #ff6b81); }
