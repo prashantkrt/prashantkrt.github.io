@@ -2279,24 +2279,6 @@ html[data-mode="light"] .ambient{opacity:.09}
   border: 0;
   box-shadow: none;
 }
-.comp-back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 7px;
-  border: 1px solid var(--line);
-  background: rgba(var(--ov-rgb), 0.05);
-  color: var(--strong);
-  font: 700 10px var(--mono);
-  text-decoration: none;
-  transition: border-color 0.16s, color 0.16s, background 0.16s;
-}
-.comp-back-link:hover {
-  border-color: var(--green);
-  color: var(--green);
-  background: rgba(var(--green-rgb), 0.1);
-}
 .comp-win-btn.active {
   border-color: rgba(var(--blue-rgb), 0.5);
   background: rgba(var(--blue-rgb), 0.14);
@@ -3236,8 +3218,6 @@ html[data-mode="light"] .comp-editor-pane:not([data-comp-theme]) { --err: #c81e3
 /* Toolbar layouts, picked by fitLayout() from the space actually available. */
 .comp-topbar.tb-icons .comp-tool-group .comp-lbl,
 .comp-topbar.tb-icons .comp-win-group .comp-lbl,
-.comp-topbar.tb-icons .comp-back-link .comp-lbl,
-.comp-topbar.tb-two .comp-back-link .comp-lbl,
 .comp-topbar.tb-mini .comp-auto-text .comp-lbl,
 .comp-topbar.tb-mini:not(.tb-two) #compDebugBtn .comp-lbl,
 .comp-topbar.tb-tiny #compDebugBtn .comp-lbl { display: none; }
@@ -3380,14 +3360,14 @@ html[data-mode="light"] .comp-editor-pane:not([data-comp-theme]) { --err: #c81e3
 
 /* Both minimized beside the editor: the column shrinks to a rail */
 @media (min-width: 901px) and (min-height: 561px), (max-height: 560px) and (min-width: 600px) {
-  .comp-workspace.min-input.min-output { grid-template-columns: minmax(0, 1fr) 6px auto; }
-  .comp-workspace.min-input.min-output .comp-stdin-box,
-  .comp-workspace.min-input.min-output .comp-output-box { padding: 10px 6px; }
-  .comp-workspace.min-input.min-output .comp-pane-head,
-  .comp-workspace.min-input.min-output .comp-pane-actions { flex-direction: column; flex-wrap: nowrap; }
-  .comp-workspace.min-input.min-output .comp-pane-actions { order: -1; }
-  .comp-workspace.min-input.min-output .comp-pane-head > span { writing-mode: vertical-rl; }
-  .comp-workspace.min-input.min-output .comp-status-pill { display: none; }
+  .comp-workspace.min-input.min-output:not(.dock-bottom) { grid-template-columns: minmax(0, 1fr) 6px auto; }
+  .comp-workspace.min-input.min-output:not(.dock-bottom) .comp-stdin-box,
+  .comp-workspace.min-input.min-output:not(.dock-bottom) .comp-output-box { padding: 10px 6px; }
+  .comp-workspace.min-input.min-output:not(.dock-bottom) .comp-pane-head,
+  .comp-workspace.min-input.min-output:not(.dock-bottom) .comp-pane-actions { flex-direction: column; flex-wrap: nowrap; }
+  .comp-workspace.min-input.min-output:not(.dock-bottom) .comp-pane-actions { order: -1; }
+  .comp-workspace.min-input.min-output:not(.dock-bottom) .comp-pane-head > span { writing-mode: vertical-rl; }
+  .comp-workspace.min-input.min-output:not(.dock-bottom) .comp-status-pill { display: none; }
 }
 
 /* --comp-zoom: big screens, --comp-fit: very narrow windows, --comp-ui: the text size preference. */
@@ -3482,4 +3462,43 @@ html[data-mode="light"] .comp-editor-pane:not([data-comp-theme]) { --err: #c81e3
   .comp-stdin { min-height: 32px; height: 32px; }
   .comp-output-box { flex: 1 0 110px; padding: 6px 10px 10px; gap: 6px; }
   .comp-statusbar { display: none; }
+}
+
+/* Input and output docked under the editor (screens wide enough to choose) */
+.comp-dock-btn { display: none; }
+@media (min-width: 901px) and (min-height: 561px), (max-height: 560px) and (min-width: 600px) {
+  .comp-dock-btn { display: inline-flex; }
+  .comp-workspace.dock-bottom {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 6px var(--comp-io-h, 32%);
+  }
+  .comp-workspace.dock-bottom .comp-split-main { height: auto; cursor: row-resize; }
+  .comp-workspace.dock-bottom .comp-split-main::after { width: 36px; height: 2px; }
+  .comp-workspace.dock-bottom .comp-io-pane { flex-direction: row; overflow: hidden; }
+  .comp-workspace.dock-bottom .comp-stdin-box { flex: 0 0 var(--comp-in-w, 32%); min-width: 0; min-height: 0; overflow: auto; }
+  .comp-workspace.dock-bottom textarea.comp-stdin { flex: 1; min-height: 28px; height: auto; max-height: none; }
+  .comp-workspace.dock-bottom .comp-output-box { flex: 1 1 0; min-width: 0; min-height: 0; }
+  .comp-workspace.dock-bottom .comp-split-io { width: 7px; height: auto; cursor: col-resize; }
+  .comp-workspace.dock-bottom .comp-split-io::after { width: 2px; height: 28px; }
+  .comp-workspace.dock-bottom.resizing .comp-stdin-box { min-width: 0; }
+
+  /* One side minimized: a narrow upright strip, the other takes the width */
+  .comp-workspace.dock-bottom.min-input:not(.min-output) .comp-stdin-box,
+  .comp-workspace.dock-bottom.min-output:not(.min-input) .comp-output-box { flex: 0 0 auto; padding: 8px 6px; overflow: hidden; }
+  .comp-workspace.dock-bottom.min-output:not(.min-input) .comp-stdin-box { flex: 1 1 0; }
+  .comp-workspace.dock-bottom.min-input:not(.min-output) .comp-stdin-box .comp-pane-head,
+  .comp-workspace.dock-bottom.min-input:not(.min-output) .comp-stdin-box .comp-pane-actions,
+  .comp-workspace.dock-bottom.min-output:not(.min-input) .comp-output-box .comp-pane-head,
+  .comp-workspace.dock-bottom.min-output:not(.min-input) .comp-output-box .comp-pane-actions { flex-direction: column; flex-wrap: nowrap; }
+  .comp-workspace.dock-bottom.min-input:not(.min-output) .comp-stdin-box .comp-pane-actions,
+  .comp-workspace.dock-bottom.min-output:not(.min-input) .comp-output-box .comp-pane-actions { order: -1; }
+  .comp-workspace.dock-bottom.min-input:not(.min-output) .comp-stdin-box .comp-pane-head > span,
+  .comp-workspace.dock-bottom.min-output:not(.min-input) .comp-output-box .comp-pane-head > span { writing-mode: vertical-rl; }
+  .comp-workspace.dock-bottom.min-output:not(.min-input) .comp-status-pill { display: none; }
+
+  /* Both minimized: one slim bar across the bottom */
+  .comp-workspace.dock-bottom.min-input.min-output { grid-template-rows: minmax(0, 1fr) 6px auto; }
+  .comp-workspace.dock-bottom.min-input.min-output .comp-stdin-box,
+  .comp-workspace.dock-bottom.min-input.min-output .comp-output-box { flex: 1 1 0; padding: 6px 12px; overflow: hidden; }
+  .comp-workspace.dock-bottom.min-input.min-output .comp-stdin-box { border-bottom: 0; border-right: 1px solid var(--line); }
 }

@@ -4390,7 +4390,6 @@ public class Main {
       <div class="compiler-backdrop" id="compBackdrop"></div>
       <div class="compiler-dialog" role="dialog" aria-modal="${isStandalone ? 'false' : 'true'}" aria-label="Live Compiler Studio">
         <div class="comp-topbar">
-          ${isStandalone ? '<a class="comp-back-link" href="index.html" title="Return to Portfolio">←<span class="comp-lbl"> Portfolio</span></a>' : ''}
           <div class="comp-group comp-langs comp-pop-wrap" id="compLangWrap">
             <button class="comp-lang-toggle" id="compLangToggle" type="button" aria-haspopup="listbox" aria-expanded="false" title="Programming language"><span class="comp-lang-current" id="compLangCurrent">${LANG_LOGOS.java}<span class="comp-lang-name">Java</span></span><span class="comp-caret" aria-hidden="true">▾</span></button>
             <div class="comp-lang-menu" id="compLangMenu" role="listbox" aria-label="Programming language" hidden>
@@ -4482,6 +4481,13 @@ public class Main {
                       <option value="4">4 Spaces</option>
                     </select>
                   </label>
+                  <label class="comp-set-field">
+                    <span class="comp-pop-label">Input / Output</span>
+                    <select class="comp-set-select" id="compPrefDock">
+                      <option value="right">Right side</option>
+                      <option value="bottom">Bottom</option>
+                    </select>
+                  </label>
                 </div>
                 <div class="comp-set-toggles">
                   <label class="comp-set-chk"><input type="checkbox" id="compPrefLigatures"> Ligatures</label>
@@ -4548,6 +4554,7 @@ public class Main {
                 <span>STDIN (INPUT)</span>
                 <div class="comp-pane-actions">
                   <span class="comp-line-mute" id="compApiToggle" style="cursor:pointer" title="Optional custom Java API endpoint">⚙️ API</span>
+                  <button class="comp-min-btn comp-dock-btn" id="compDockBtn" type="button"></button>
                   <button class="comp-min-btn" id="compMinInput" type="button"></button>
                 </div>
               </div>
@@ -4606,6 +4613,8 @@ public class Main {
     const prefGutterEl = modal.querySelector('#compPrefGutter');
     const prefGuidesEl = modal.querySelector('#compPrefGuides');
     const prefPairsEl = modal.querySelector('#compPrefPairs');
+    const prefDockEl = modal.querySelector('#compPrefDock');
+    const dockBtn = modal.querySelector('#compDockBtn');
     const maxBtn = modal.querySelector('#compMaxBtn');
     const tabBtn = modal.querySelector('#compTabBtn');
     const closeBtn = modal.querySelector('#compCloseBtn');
@@ -4730,7 +4739,9 @@ public class Main {
       minOutput: false,
       ioWidth: null,
       ioHeight: null,
-      inHeight: null
+      inHeight: null,
+      dock: 'right',
+      inWidth: null
     };
     let prefs = Object.assign({}, DEFAULT_PREFS);
     try {
@@ -4749,6 +4760,18 @@ public class Main {
     const COLLAPSE_BELOW = 0.1; // Input/Output closes when released with the code above 90%.
     const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
+    const DOCK_ICONS = {
+      bottom: '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.7" y="2.7" width="12.6" height="10.6" rx="1.5"/><path d="M2 9.5h12"/></svg>',
+      right: '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.7" y="2.7" width="12.6" height="10.6" rx="1.5"/><path d="M9.8 3v10"/></svg>'
+    };
+    // Input and output sit side by side when docked at the bottom of a wide screen.
+    const ioRow = () => getComputedStyle(ioEl).flexDirection === 'row';
+    const inShare = () => {
+      const box = modal.querySelector('.comp-stdin-box').getBoundingClientRect();
+      const io = ioEl.getBoundingClientRect();
+      return ioRow() ? box.width / io.width : box.height / io.height;
+    };
+
     function savePrefs() {
       try { localStorage.setItem('compilerPrefs.v1', JSON.stringify(prefs)); } catch (_) {}
     }
@@ -4762,13 +4785,19 @@ public class Main {
         btn.setAttribute('aria-label', btn.title);
         btn.setAttribute('aria-expanded', String(!min));
       });
-      [[workspaceEl, '--comp-io-w', prefs.ioWidth], [workspaceEl, '--comp-io-h', prefs.ioHeight], [ioEl, '--comp-in-h', prefs.inHeight]]
+      // The dock class only has an effect on screens wide enough to choose a side.
+      const bottom = prefs.dock === 'bottom';
+      workspaceEl.classList.toggle('dock-bottom', bottom);
+      dockBtn.innerHTML = DOCK_ICONS[bottom ? 'right' : 'bottom'];
+      dockBtn.title = 'Move input/output to the ' + (bottom ? 'right side' : 'bottom');
+      dockBtn.setAttribute('aria-label', dockBtn.title);
+      [[workspaceEl, '--comp-io-w', prefs.ioWidth], [workspaceEl, '--comp-io-h', prefs.ioHeight], [ioEl, '--comp-in-h', prefs.inHeight], [ioEl, '--comp-in-w', prefs.inWidth]]
         .forEach(([el, name, share]) => {
           if (share) el.style.setProperty(name, (share * 100).toFixed(2) + '%');
           else el.style.removeProperty(name);
         });
       workspaceEl.classList.toggle('sized', Boolean(prefs.ioHeight));
-      ioEl.classList.toggle('sized-in', Boolean(prefs.inHeight));
+      ioEl.classList.toggle('sized-in', Boolean(prefs.inHeight) && !ioRow());
     }
 
     function setPanelMinimized(panel, min) {
@@ -4848,19 +4877,20 @@ public class Main {
       resizeMain(start.share - (sideBySide() ? dx : dy) / start.size);
     }, settleMain);
 
-    const stdinBox = modal.querySelector('.comp-stdin-box');
-    dragSplitter(ioSplit, () => ({ input: stdinBox.getBoundingClientRect().height, all: ioEl.getBoundingClientRect().height }), (dx, dy, start) => {
+    const inKey = () => (ioRow() ? 'inWidth' : 'inHeight');
+    dragSplitter(ioSplit, () => ({ share: inShare(), all: ioRow() ? ioEl.getBoundingClientRect().width : ioEl.getBoundingClientRect().height }), (dx, dy, start) => {
       prefs.minInput = prefs.minOutput = false;
-      prefs.inHeight = clamp((start.input + dy) / start.all, 0.04, 0.96);
+      prefs[inKey()] = clamp(start.share + (ioRow() ? dx : dy) / start.all, 0.04, 0.96);
       applyPanels();
     }, () => {
       // Released with only its header showing: that panel is meant to be closed.
-      const head = stdinBox.querySelector('.comp-pane-head').getBoundingClientRect().height;
-      const edge = Math.max(COLLAPSE_BELOW, (head + 12) / ioEl.getBoundingClientRect().height);
-      const key = prefs.inHeight < edge ? 'minInput' : prefs.inHeight > 1 - edge ? 'minOutput' : '';
+      const head = modal.querySelector('.comp-stdin-box .comp-pane-head').getBoundingClientRect().height;
+      const edge = ioRow() ? COLLAPSE_BELOW : Math.max(COLLAPSE_BELOW, (head + 12) / ioEl.getBoundingClientRect().height);
+      const share = prefs[inKey()];
+      const key = share < edge ? 'minInput' : share > 1 - edge ? 'minOutput' : '';
       if (!key) return;
       prefs[key] = true;
-      prefs.inHeight = beforeResize.inHeight;
+      prefs[inKey()] = beforeResize[inKey()];
       applyPanels();
     });
 
@@ -4877,14 +4907,19 @@ public class Main {
       savePrefs();
     });
     ioSplit.addEventListener('keydown', (e) => {
-      const dir = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+      const row = ioRow();
+      const dir = e.key === (row ? 'ArrowRight' : 'ArrowDown') ? 1 : e.key === (row ? 'ArrowLeft' : 'ArrowUp') ? -1 : 0;
       if (!dir) return;
       e.preventDefault();
-      const share = modal.querySelector('.comp-stdin-box').getBoundingClientRect().height / ioEl.getBoundingClientRect().height;
+      const share = inShare();
       prefs.minInput = prefs.minOutput = false;
-      prefs.inHeight = clamp(share + dir * 0.04, 0.15, 0.85);
+      prefs[inKey()] = clamp(share + dir * 0.04, 0.15, 0.85);
       applyPanels();
       savePrefs();
+    });
+    dockBtn.addEventListener('click', () => {
+      prefs.dock = prefs.dock === 'bottom' ? 'right' : 'bottom';
+      applyEditorPrefs();
     });
     mainSplit.addEventListener('dblclick', () => {
       prefs.ioWidth = prefs.ioHeight = null;
@@ -4936,6 +4971,7 @@ public class Main {
       prefGutterEl.checked = Boolean(prefs.lineNumbers);
       prefGuidesEl.checked = Boolean(prefs.indentGuides);
       prefPairsEl.checked = Boolean(prefs.autoPairs);
+      prefDockEl.value = prefs.dock;
       savePrefs();
       updateGutter();
     }
@@ -4951,7 +4987,8 @@ public class Main {
       [prefWrapEl, 'wordWrap', 'checked'],
       [prefGutterEl, 'lineNumbers', 'checked'],
       [prefGuidesEl, 'indentGuides', 'checked'],
-      [prefPairsEl, 'autoPairs', 'checked']
+      [prefPairsEl, 'autoPairs', 'checked'],
+      [prefDockEl, 'dock', 'value']
     ].forEach(([el, key, prop]) => {
       el.addEventListener('change', () => {
         prefs[key] = el[prop];
@@ -6075,6 +6112,8 @@ public class Main {
     }
     if (window.ResizeObserver) new ResizeObserver(fitLayout).observe(dialogEl);
     window.addEventListener('resize', fitLayout);
+    // Which way the panels stack depends on the window, not just the preference.
+    window.addEventListener('resize', applyPanels);
     if (document.fonts) document.fonts.addEventListener('loadingdone', fitLayout);
 
     codeEl.addEventListener('input', () => {
