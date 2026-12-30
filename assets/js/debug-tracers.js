@@ -607,10 +607,464 @@ class Main {
 }
 `;
 
+  /* ---------- Fast Single-JVM Java Tracer (runs on Codapi in ~3s; falls back to JDI if needed) ---------- */
+
+  const JAVA_DBG_RUNTIME = (stdinB64) => `
+final class __Dbg {
+  static final java.io.ByteArrayOutputStream cap = new java.io.ByteArrayOutputStream();
+  static final java.io.PrintStream realOut = System.out;
+  static final StringBuilder sb = new StringBuilder();
+  static int depth = -1, count = 0;
+  static boolean emitted = false;
+  static {
+    java.io.PrintStream ps = new java.io.PrintStream(cap, true, java.nio.charset.StandardCharsets.UTF_8);
+    System.setOut(ps);
+    System.setErr(ps);
+    try {
+      byte[] inBytes = java.util.Base64.getDecoder().decode("${stdinB64}");
+      System.setIn(new java.io.ByteArrayInputStream(inBytes));
+    } catch (Exception ignored) {}
+  }
+  static void enter(String fn) { depth++; }
+  static void exit() { if (depth >= 0) depth--; }
+  static String q(String s) {
+    if (s == null) return "null";
+    StringBuilder b = new StringBuilder("\\"");
+    for (int i = 0; i < s.length(); i++) {
+      char c = s.charAt(i);
+      if (c == '"' || c == '\\\\') b.append('\\\\').append(c);
+      else if (c < 32 || Character.isSurrogate(c)) b.append(String.format("\\\\u%04x", (int) c));
+      else b.append(c);
+    }
+    return b.append('"').toString();
+  }
+  static String clip(String s) { return s.length() <= 120 ? s : s.substring(0, 117) + "..."; }
+  static String node(Object v, int lvl, java.util.Set<Integer> seen) {
+    if (v == null) return q("null");
+    if (v instanceof Character) return q("'" + v + "'");
+    if (v instanceof Number || v instanceof Boolean) return q(String.valueOf(v));
+    if (v instanceof String) {
+      String s = (String) v;
+      return q("\\"" + (s.length() <= 60 ? s : s.substring(0, 57) + "...") + "\\"");
+    }
+    int id = System.identityHashCode(v);
+    if (lvl >= 2 || seen.contains(id)) return q(v.getClass().getSimpleName());
+    seen.add(id);
+    try {
+      if (v.getClass().isArray()) {
+        int len = java.lang.reflect.Array.getLength(v);
+        StringBuilder prev = new StringBuilder("[");
+        StringBuilder kids = new StringBuilder("[");
+        int lim = Math.min(len, 16);
+        for (int i = 0; i < lim; i++) {
+          Object el = java.lang.reflect.Array.get(v, i);
+          if (i > 0) { prev.append(", "); kids.append(','); }
+          String p = String.valueOf(el);
+          prev.append(p.length() > 20 ? p.substring(0, 17) + "..." : p);
+          kids.append('[').append(q(String.valueOf(i))).append(',').append(node(el, lvl + 1, seen)).append(']');
+        }
+        if (len > lim) prev.append(", ...");
+        prev.append(']');
+        if (len == 0) return q("[]");
+        return "{\\"s\\":" + q(clip(prev.toString())) + ",\\"c\\":" + kids.append(']') + "}";
+      }
+      if (v instanceof java.util.Collection) {
+        Object[] arr = ((java.util.Collection<?>) v).toArray();
+        return node(arr, lvl, seen);
+      }
+      if (v instanceof java.util.Map) {
+        java.util.Map<?, ?> mp = (java.util.Map<?, ?>) v;
+        StringBuilder kids = new StringBuilder("[");
+        int i = 0;
+        for (java.util.Map.Entry<?, ?> e : mp.entrySet()) {
+          if (i >= 16) break;
+          if (i > 0) kids.append(',');
+          kids.append('[').append(q(String.valueOf(e.getKey()))).append(',').append(node(e.getValue(), lvl + 1, seen)).append(']');
+          i++;
+        }
+        if (mp.isEmpty()) return q("{}");
+        return "{\\"s\\":" + q(clip(v.getClass().getSimpleName() + "(" + mp.size() + ")")) + ",\\"c\\":" + kids.append(']') + "}";
+      }
+      String cls = v.getClass().getName();
+      if (!cls.startsWith("java.") && !cls.startsWith("javax.") && !cls.startsWith("jdk.")) {
+        java.lang.reflect.Field[] fs = v.getClass().getDeclaredFields();
+        StringBuilder kids = new StringBuilder("[");
+        int i = 0;
+        for (java.lang.reflect.Field f : fs) {
+          if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || i >= 12) continue;
+          f.setAccessible(true);
+          Object fv = f.get(v);
+          if (i > 0) kids.append(',');
+          kids.append('[').append(q(f.getName())).append(',').append(node(fv, lvl + 1, seen)).append(']');
+          i++;
+        }
+        if (i > 0) return "{\\"s\\":" + q(v.getClass().getSimpleName() + " {...}") + ",\\"c\\":" + kids.append(']') + "}";
+      }
+      return q(clip(String.valueOf(v)));
+    } catch (Throwable t) {
+      return q(v.getClass().getSimpleName());
+    } finally {
+      seen.remove(id);
+    }
+  }
+  static String kind(Object v) {
+    if (v == null) return "null";
+    return v.getClass().getSimpleName();
+  }
+  static void step(int line, String fn, Object... pairs) {
+    if (count >= ${MAX_STEPS}) return;
+    if (count > 0) sb.append(',');
+    count++;
+    sb.append("{\\"l\\":").append(line).append(",\\"f\\":").append(q(fn))
+      .append(",\\"d\\":").append(Math.max(0, depth)).append(",\\"o\\":").append(cap.size()).append(",\\"v\\":[");
+    for (int i = 0; i + 1 < pairs.length; i += 2) {
+      if (i > 0) sb.append(',');
+      Object val = pairs[i + 1];
+      sb.append('[').append(q(String.valueOf(pairs[i]))).append(',').append(node(val, 0, new java.util.HashSet<>())).append(',').append(q(kind(val))).append(']');
+    }
+    sb.append("]}");
+  }
+  static <T> T ret(String fn, T val) {
+    return val;
+  }
+  static void emit(String err) {
+    if (emitted) return;
+    emitted = true;
+    try {
+      String outStr = cap.toString(java.nio.charset.StandardCharsets.UTF_8);
+      if (outStr.length() > 20000) outStr = outStr.substring(0, 20000);
+      String json = "{\\"steps\\":[" + sb + "],\\"output\\":" + q(outStr) + ",\\"error\\":" + q(err == null ? "" : err) + ",\\"compileError\\":\\"\\",\\"errorLine\\":0,\\"truncated\\":" + (count >= ${MAX_STEPS}) + "}";
+      java.io.ByteArrayOutputStream gzOut = new java.io.ByteArrayOutputStream();
+      try (java.util.zip.GZIPOutputStream gz = new java.util.zip.GZIPOutputStream(gzOut)) {
+        gz.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      }
+      realOut.println("${MARK}" + java.util.Base64.getEncoder().encodeToString(gzOut.toByteArray()));
+    } catch (Throwable t) {
+      t.printStackTrace(realOut);
+    }
+  }
+}
+`;
+
+  function instrumentJavaFast(code, stdin) {
+    // Lex Java source tokens cleanly to track line numbers, method scopes, loops, and initialized locals.
+    const tokens = [];
+    let i = 0;
+    const n = code.length;
+    let ln = 1;
+    while (i < n) {
+      const ch = code[i];
+      if (ch === '\n') { ln++; i++; continue; }
+      if (/\s/.test(ch)) { i++; continue; }
+      if (ch === '/' && code[i + 1] === '/') {
+        while (i < n && code[i] !== '\n') i++;
+        continue;
+      }
+      if (ch === '/' && code[i + 1] === '*') {
+        i += 2;
+        while (i < n && !(code[i] === '*' && code[i + 1] === '/')) {
+          if (code[i] === '\n') ln++;
+          i++;
+        }
+        i += 2;
+        continue;
+      }
+      if (ch === '"' && code[i + 1] === '"' && code[i + 2] === '"') {
+        const s = i, sl = ln;
+        i += 3;
+        while (i < n && !(code[i] === '"' && code[i + 1] === '"' && code[i + 2] === '"')) {
+          if (code[i] === '\\') { if (code[i + 1] === '\n') ln++; i += 2; continue; }
+          if (code[i] === '\n') ln++;
+          i++;
+        }
+        i += 3;
+        tokens.push({ t: 'str', s, e: i, l: sl });
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        const q = ch, s = i, sl = ln;
+        i++;
+        while (i < n && code[i] !== q) {
+          if (code[i] === '\\') i += 2;
+          else { if (code[i] === '\n') ln++; i++; }
+        }
+        i++;
+        tokens.push({ t: 'str', s, e: i, l: sl });
+        continue;
+      }
+      if (/[A-Za-z_$]/.test(ch)) {
+        const s = i;
+        while (i < n && /[A-Za-z0-9_$]/.test(code[i])) i++;
+        tokens.push({ t: 'id', v: code.slice(s, i), s, e: i, l: ln });
+        continue;
+      }
+      if (/[0-9]/.test(ch)) {
+        const s = i;
+        while (i < n && /[0-9A-Za-z_.xXbB]/.test(code[i])) i++;
+        tokens.push({ t: 'num', v: code.slice(s, i), s, e: i, l: ln });
+        continue;
+      }
+      tokens.push({ t: ch, v: ch, s: i, e: i + 1, l: ln });
+      i++;
+    }
+
+    // Find `public static void main` method body brace span and helper methods in classes.
+    const inserts = [];
+    let order = 0;
+    const addIns = (pos, text) => inserts.push({ pos, text, order: order++ });
+
+    // Rewrite `public class X` on single-file Codapi when needed? No, Codapi main.java accepts class or public class?
+    // Wait: Codapi runs `java main.java` (single-file launcher) or `javac Main.java` — earlier `public class Main` compiled in `main.java` seamlessly!
+    // Check if there are multiple public classes or `switch` arrow lambdas that are tricky; keep brace matching tight.
+    const matchParen = (openIdx) => {
+      let d = 0;
+      for (let k = openIdx; k < tokens.length; k++) {
+        if (tokens[k].t === '(') d++;
+        else if (tokens[k].t === ')') { d--; if (d === 0) return k; }
+      }
+      return -1;
+    };
+    const matchBrace = (openIdx) => {
+      let d = 0;
+      for (let k = openIdx; k < tokens.length; k++) {
+        if (tokens[k].t === '{') d++;
+        else if (tokens[k].t === '}') { d--; if (d === 0) return k; }
+      }
+      return -1;
+    };
+
+    const SKIP_MODS = new Set(['public', 'private', 'protected', 'static', 'final', 'synchronized', 'abstract', 'native', 'strictfp', 'default', 'var']);
+    const CTRL_KWS = new Set(['if', 'else', 'for', 'while', 'switch', 'catch', 'synchronized', 'try', 'finally', 'do']);
+
+    const extractParams = (pOpen, pClose) => {
+      const names = [];
+      for (let k = pOpen + 1; k < pClose; k++) {
+        if (tokens[k].t === 'id' && (k + 1 === pClose || tokens[k + 1].t === ',')) {
+          names.push(tokens[k].v);
+        }
+      }
+      return names;
+    };
+
+    let mainFound = false;
+    let braceDepth = 0;
+    let classDepths = [];
+
+    const instrumentBlock = (bOpen, bClose, fnName, initVars) => {
+      const localScopes = [new Set(initVars)];
+      let paren = 0;
+      let angle = 0;
+      let stmtStart = bOpen + 1;
+      let skipNextStmt = false;
+
+      const curVars = () => {
+        const all = [];
+        localScopes.forEach((s) => s.forEach((v) => { if (!all.includes(v)) all.push(v); }));
+        return all;
+      };
+
+      const maybeDeclareInitVar = (sIdx, eIdx) => {
+        // Detect initialized local declaration: e.g. `int x = ...;` or `var list = ...;` or `String a = ...;`
+        let eqIdx = -1;
+        let pd = 0, ad = 0;
+        for (let k = sIdx; k < eIdx; k++) {
+          const tk = tokens[k];
+          if (tk.t === '(' || tk.t === '[' || tk.t === '{') pd++;
+          else if (tk.t === ')' || tk.t === ']' || tk.t === '}') pd--;
+          else if (tk.t === '<') ad++;
+          else if (tk.t === '>') ad = Math.max(0, ad - 1);
+          else if (pd === 0 && ad === 0 && tk.t === '=' && tokens[k - 1] && !/[=!<>]/.test(tokens[k - 1].t) && tokens[k + 1] && tokens[k + 1].t !== '=') {
+            eqIdx = k;
+            break;
+          }
+        }
+        if (eqIdx <= sIdx + 1) return;
+        const lhs = tokens.slice(sIdx, eqIdx).filter((t) => t.t !== '[' && t.t !== ']' && t.t !== '<' && t.t !== '>');
+        const idTok = tokens[eqIdx - 1];
+        if (!idTok || idTok.t !== 'id') return;
+        // Must have a type or `var` before identifier (not `this.x =` or `x =` or `a[i] =`).
+        const prev = tokens[eqIdx - 2];
+        if (prev && (prev.t === 'id' || prev.t === '>' || prev.t === ']')) {
+          if (tokens[sIdx].t === 'id' && tokens[sIdx].v !== 'return' && tokens[sIdx].v !== 'throw' && !CTRL_KWS.has(tokens[sIdx].v) && lhs.length >= 2) {
+            localScopes[localScopes.length - 1].add(idTok.v);
+          }
+        }
+      };
+
+      const scanBlock = (openIdx, closeIdx, extraVars) => {
+        if (extraVars && extraVars.length) localScopes.push(new Set(extraVars));
+        else localScopes.push(new Set());
+        let k = openIdx + 1;
+        let pd = 0;
+        let start = k;
+        while (k < closeIdx) {
+          const tk = tokens[k];
+          if (tk.t === '(') {
+            const pEnd = matchParen(k);
+            // Detect `for (int i = ...)` or `for (String s : ...)` followed by `{`
+            const headTok = tokens[start];
+            if (pd === 0 && headTok && headTok.t === 'id' && headTok.v === 'for' && pEnd > k && tokens[pEnd + 1] && tokens[pEnd + 1].t === '{') {
+              const bEnd = matchBrace(pEnd + 1);
+              if (bEnd > pEnd + 1 && bEnd < closeIdx) {
+                addIns(tk.l ? tokens[start].s : tokens[start].s, '__Dbg.step(' + headTok.l + ',' + JSON.stringify(fnName) + pairArgs(curVars()) + ');');
+                const loopVars = [];
+                for (let q = k + 1; q < pEnd; q++) {
+                  if (tokens[q].t === 'id' && tokens[q + 1] && (tokens[q + 1].t === '=' || tokens[q + 1].t === ':') && tokens[q - 1] && (tokens[q - 1].t === 'id' || tokens[q - 1].t === '>' || tokens[q - 1].t === ']')) {
+                    loopVars.push(tokens[q].v);
+                  }
+                }
+                scanBlock(pEnd + 1, bEnd, loopVars);
+                k = bEnd + 1;
+                start = k;
+                continue;
+              }
+            }
+            // Single-line `if/while/for/else` without braces: insert step before header only, don't probe body
+            if (pd === 0 && headTok && headTok.t === 'id' && (headTok.v === 'if' || headTok.v === 'while' || headTok.v === 'for') && pEnd > k && tokens[pEnd + 1] && tokens[pEnd + 1].t !== '{') {
+              addIns(headTok.s, '__Dbg.step(' + headTok.l + ',' + JSON.stringify(fnName) + pairArgs(curVars()) + ');');
+              // Advance to semicolon of single-line statement
+              let s = pEnd + 1;
+              while (s < closeIdx && tokens[s].t !== ';') {
+                if (tokens[s].t === '{') s = matchBrace(s);
+                s++;
+              }
+              k = s + 1;
+              start = k;
+              continue;
+            }
+            if (pd === 0 && headTok && headTok.t === 'id' && headTok.v === 'if' && pEnd > k && tokens[pEnd + 1] && tokens[pEnd + 1].t === '{') {
+              const bEnd = matchBrace(pEnd + 1);
+              if (bEnd > pEnd + 1 && bEnd < closeIdx) {
+                addIns(headTok.s, '__Dbg.step(' + headTok.l + ',' + JSON.stringify(fnName) + pairArgs(curVars()) + ');');
+                scanBlock(pEnd + 1, bEnd, []);
+                k = bEnd + 1;
+                start = k;
+                continue;
+              }
+            }
+            pd++;
+          } else if (tk.t === ')') {
+            pd = Math.max(0, pd - 1);
+          } else if (tk.t === '{' && pd === 0) {
+            const bEnd = matchBrace(k);
+            if (bEnd > k && bEnd < closeIdx) {
+              const headTok = tokens[start];
+              if (headTok && headTok.t === 'id' && (headTok.v === 'else' || headTok.v === 'try' || headTok.v === 'finally' || headTok.v === 'catch' || headTok.v === 'while')) {
+                addIns(headTok.s, '__Dbg.step(' + headTok.l + ',' + JSON.stringify(fnName) + pairArgs(curVars()) + ');');
+                scanBlock(k, bEnd, []);
+              }
+              k = bEnd + 1;
+              start = k;
+              continue;
+            }
+          } else if (tk.t === ';' && pd === 0) {
+            const headTok = tokens[start];
+            if (headTok && headTok.t !== ';' && headTok.t !== '}') {
+              const isElse = headTok.t === 'id' && headTok.v === 'else';
+              const isCase = headTok.t === 'id' && (headTok.v === 'case' || headTok.v === 'default');
+              if (!isElse && !isCase) {
+                addIns(headTok.s, '__Dbg.step(' + headTok.l + ',' + JSON.stringify(fnName) + pairArgs(curVars()) + ');');
+                maybeDeclareInitVar(start, k);
+              }
+            }
+            start = k + 1;
+          }
+          k++;
+        }
+        localScopes.pop();
+      };
+
+      const pairArgs = (vars) => {
+        if (!vars.length) return '';
+        return ',' + vars.slice(0, 16).map((v) => JSON.stringify(v) + ',' + v).join(',');
+      };
+
+      scanBlock(bOpen, bClose, []);
+    };
+
+    for (let k = 0; k < tokens.length; k++) {
+      const tk = tokens[k];
+      if (tk.t === '{') {
+        braceDepth++;
+        const prev = tokens[k - 1];
+        // Check if previous non-brace token sequence defines a class/interface/enum/record
+        let isTypeDecl = false;
+        for (let p = Math.max(0, k - 8); p < k; p++) {
+          if (tokens[p].t === 'id' && (tokens[p].v === 'class' || tokens[p].v === 'interface' || tokens[p].v === 'enum' || tokens[p].v === 'record')) {
+            isTypeDecl = true;
+            break;
+          }
+        }
+        if (isTypeDecl) classDepths.push(braceDepth);
+        continue;
+      }
+      if (tk.t === '}') {
+        if (classDepths.length && classDepths[classDepths.length - 1] === braceDepth) classDepths.pop();
+        braceDepth = Math.max(0, braceDepth - 1);
+        continue;
+      }
+      // Method definition at class top-level (`braceDepth === classDepths[last]`): `retType name(params) [throws ...] {`
+      if (classDepths.length && braceDepth === classDepths[classDepths.length - 1] && tk.t === '(' && k >= 2) {
+        const pClose = matchParen(k);
+        if (pClose < 0) continue;
+        let bOpen = pClose + 1;
+        if (tokens[bOpen] && tokens[bOpen].t === 'id' && tokens[bOpen].v === 'throws') {
+          while (bOpen < tokens.length && tokens[bOpen].t !== '{' && tokens[bOpen].t !== ';') bOpen++;
+        }
+        if (!tokens[bOpen] || tokens[bOpen].t !== '{') continue;
+        const bClose = matchBrace(bOpen);
+        if (bClose < 0) continue;
+        const nameTok = tokens[k - 1];
+        const prevTok = tokens[k - 2];
+        if (!nameTok || nameTok.t !== 'id' || CTRL_KWS.has(nameTok.v) || !prevTok || prevTok.t === '=' || prevTok.t === '.') continue;
+        const fnName = nameTok.v;
+        const params = extractParams(k, pClose);
+        const isMain = fnName === 'main';
+        if (isMain) mainFound = true;
+        addIns(tokens[bOpen].s + 1, '__Dbg.enter(' + JSON.stringify(fnName) + ');try{');
+        instrumentBlock(bOpen, bClose, fnName, params);
+        addIns(tokens[bClose].s, isMain
+          ? '}catch(Throwable __e){__Dbg.emit(__e.toString());throw __e;}finally{__Dbg.exit();__Dbg.emit("");}'
+          : '}finally{__Dbg.exit();}');
+        k = bClose;
+      }
+    }
+
+    if (!mainFound) return null;
+    inserts.sort((a, b) => a.pos - b.pos || a.order - b.order);
+    let out = '';
+    let last = 0;
+    for (const ins of inserts) {
+      out += code.slice(last, ins.pos) + ins.text;
+      last = ins.pos;
+    }
+    return out + code.slice(last) + '\n' + JAVA_DBG_RUNTIME(b64(stdin || ''));
+  }
+
   async function traceJava({ code, stdin, verId, deps, onStatus }) {
     const publicClass = code.match(/\bpublic\s+(?:final\s+|abstract\s+)?(?:class|record|enum|interface)\s+([A-Za-z_]\w*)/);
     const fileName = (publicClass ? publicClass[1] : 'Main') + '.java';
     const release = verId === '25' ? '' : verId;
+
+    // Fast path (~3s): single-JVM instrumented trace on Codapi when Java 25 is selected.
+    if (verId === '25' && deps && deps.runCodapi) {
+      const fastSrc = instrumentJavaFast(code, stdin);
+      if (fastSrc) {
+        try {
+          onStatus('Fast-tracing on OpenJDK 25...');
+          const res = await deps.runCodapi('java', { '': fastSrc }, '');
+          if (res && res.stdout && res.stdout.includes(MARK)) {
+            const parsed = await fromStdout(res.stdout, res.stderr);
+            parsed.errorLine = 0;
+            parsed.engine = 'OpenJDK 25 (Fast)';
+            return parsed;
+          }
+        } catch (_) {
+          // Fall through seamlessly to full OpenJDK JDI on Wandbox.
+        }
+      }
+    }
+
     onStatus('Compiling and recording on the Java server...');
     const data = await deps.runWandbox('openjdk-jdk-22+36', javaHarness(code, stdin, fileName, release), '');
     const result = await fromStdout(data.program_output, data.compiler_message || data.program_error);

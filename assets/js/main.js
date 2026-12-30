@@ -5509,6 +5509,7 @@ public class Main {
         compileSeq++;
         clearTimeout(lintTimer);
         clearTimeout(compileTimer);
+        applyDiagnostics([]);
         if (prefs.minOutput) setPanelMinimized(panels[1], false);
       }
     });
@@ -6397,7 +6398,7 @@ public class Main {
       }
 
       const seq = ++compileSeq;
-      const isStale = () => autoMode && (seq !== compileSeq || codeEl.value !== code || activeLang !== lang || !autoCompile);
+      const isStale = () => autoMode && (seq !== compileSeq || codeEl.value !== code || activeLang !== lang || !autoCompile || (debug && debug.busy()));
 
       if (!autoMode) {
         if (prefs.minOutput) setPanelMinimized(panels[1], false);
